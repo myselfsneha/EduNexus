@@ -1,5 +1,5 @@
 
-const db = require("../config/db");
+const { pool: db } = require("../config/supabase");
 
 const allowedStatuses = ["active", "inactive"];
 
@@ -21,11 +21,18 @@ const isValidEmail = (email) =>
 const handleDatabaseError = (res, error, operation) => {
   console.error(`${operation} ERROR:`, error);
 
-  if (error.code === "ER_DUP_ENTRY") {
+  if (error.code === "23505") {
     return res.status(409).json({
       success: false,
       message:
         "A faculty member with this email, employee code, or user ID already exists.",
+    });
+  }
+
+  if (error.code === "23503") {
+    return res.status(400).json({
+      success: false,
+      message: "The referenced user account does not exist.",
     });
   }
 
@@ -35,8 +42,14 @@ const handleDatabaseError = (res, error, operation) => {
   });
 };
 
+const FACULTY_COLUMNS = `
+  id, user_id, employee_code, name, email, phone,
+  department, designation, status, created_at, updated_at
+`;
+
 // GET /faculty
 // Supports ?search=, ?department=, and ?status=.
+
 exports.getFaculty = async (req, res) => {
   try {
     const { search, department, status } = req.query;
@@ -46,17 +59,21 @@ exports.getFaculty = async (req, res) => {
     if (search && String(search).trim()) {
       const term = `%${String(search).trim()}%`;
 
-      conditions.push(
-        "(name LIKE ? OR email LIKE ? OR employee_code LIKE ? " +
-          "OR department LIKE ? OR designation LIKE ?)"
-      );
+      params.push(term);
+      const searchIndex = params.length;
 
-      params.push(term, term, term, term, term);
+      conditions.push(
+        `(name ILIKE $${searchIndex}
+          OR email ILIKE $${searchIndex}
+          OR employee_code ILIKE $${searchIndex}
+          OR department ILIKE $${searchIndex}
+          OR designation ILIKE $${searchIndex})`
+      );
     }
 
     if (department && String(department).trim()) {
-      conditions.push("department = ?");
       params.push(String(department).trim());
+      conditions.push(`department = $${params.length}`);
     }
 
     if (status) {
@@ -67,17 +84,16 @@ exports.getFaculty = async (req, res) => {
         });
       }
 
-      conditions.push("status = ?");
       params.push(status);
+      conditions.push(`status = $${params.length}`);
     }
 
     const whereClause = conditions.length
       ? `WHERE ${conditions.join(" AND ")}`
       : "";
 
-    const [rows] = await db.query(
-      `SELECT id, user_id, employee_code, name, email, phone,
-              department, designation, status, created_at, updated_at
+    const result = await db.query(
+      `SELECT ${FACULTY_COLUMNS}
        FROM faculty
        ${whereClause}
        ORDER BY name ASC`,
@@ -86,8 +102,8 @@ exports.getFaculty = async (req, res) => {
 
     return res.json({
       success: true,
-      count: rows.length,
-      data: rows,
+      count: result.rows.length,
+      data: result.rows,
     });
   } catch (error) {
     return handleDatabaseError(res, error, "GET FACULTY");
@@ -95,6 +111,7 @@ exports.getFaculty = async (req, res) => {
 };
 
 // GET /faculty/:id
+
 exports.getFacultyById = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -106,15 +123,14 @@ exports.getFacultyById = async (req, res) => {
       });
     }
 
-    const [rows] = await db.query(
-      `SELECT id, user_id, employee_code, name, email, phone,
-              department, designation, status, created_at, updated_at
+    const result = await db.query(
+      `SELECT ${FACULTY_COLUMNS}
        FROM faculty
-       WHERE id = ?`,
+       WHERE id = $1`,
       [id]
     );
 
-    if (rows.length === 0) {
+    if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
         message: "Faculty member not found.",
@@ -123,7 +139,7 @@ exports.getFacultyById = async (req, res) => {
 
     return res.json({
       success: true,
-      data: rows[0],
+      data: result.rows[0],
     });
   } catch (error) {
     return handleDatabaseError(res, error, "GET FACULTY BY ID");
@@ -131,6 +147,7 @@ exports.getFacultyById = async (req, res) => {
 };
 
 // POST /faculty
+
 exports.addFaculty = async (req, res) => {
   try {
     const {
@@ -142,7 +159,7 @@ exports.addFaculty = async (req, res) => {
       department,
       designation,
       status = "active",
-    } = req.body;
+    } = req.body || {};
 
     if (
       typeof name !== "string" ||
@@ -229,11 +246,12 @@ exports.addFaculty = async (req, res) => {
       }
     }
 
-    const [result] = await db.query(
+    const result = await db.query(
       `INSERT INTO faculty
         (user_id, employee_code, name, email, phone,
          department, designation, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING ${FACULTY_COLUMNS}`,
       [
         normalizedUserId,
         normalizedCode,
@@ -246,18 +264,10 @@ exports.addFaculty = async (req, res) => {
       ]
     );
 
-    const [rows] = await db.query(
-      `SELECT id, user_id, employee_code, name, email, phone,
-              department, designation, status, created_at, updated_at
-       FROM faculty
-       WHERE id = ?`,
-      [result.insertId]
-    );
-
     return res.status(201).json({
       success: true,
       message: "Faculty member added successfully.",
-      data: rows[0],
+      data: result.rows[0],
     });
   } catch (error) {
     return handleDatabaseError(res, error, "ADD FACULTY");
@@ -265,6 +275,7 @@ exports.addFaculty = async (req, res) => {
 };
 
 // PUT /faculty/:id
+
 exports.updateFaculty = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -285,7 +296,7 @@ exports.updateFaculty = async (req, res) => {
       department,
       designation,
       status,
-    } = req.body;
+    } = req.body || {};
 
     if (
       typeof name !== "string" ||
@@ -372,29 +383,19 @@ exports.updateFaculty = async (req, res) => {
       }
     }
 
-    const [existing] = await db.query(
-      "SELECT id FROM faculty WHERE id = ?",
-      [id]
-    );
-
-    if (existing.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Faculty member not found.",
-      });
-    }
-
-    const [result] = await db.query(
+    const result = await db.query(
       `UPDATE faculty
-       SET user_id = ?,
-           employee_code = ?,
-           name = ?,
-           email = ?,
-           phone = ?,
-           department = ?,
-           designation = ?,
-           status = ?
-       WHERE id = ?`,
+       SET user_id = $1,
+           employee_code = $2,
+           name = $3,
+           email = $4,
+           phone = $5,
+           department = $6,
+           designation = $7,
+           status = $8,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $9
+       RETURNING ${FACULTY_COLUMNS}`,
       [
         normalizedUserId,
         normalizedCode,
@@ -408,19 +409,18 @@ exports.updateFaculty = async (req, res) => {
       ]
     );
 
-    const [rows] = await db.query(
-      `SELECT id, user_id, employee_code, name, email, phone,
-              department, designation, status, created_at, updated_at
-       FROM faculty
-       WHERE id = ?`,
-      [id]
-    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Faculty member not found.",
+      });
+    }
 
     return res.json({
       success: true,
       message: "Faculty member updated successfully.",
-      data: rows[0],
-      changed: result.affectedRows > 0,
+      data: result.rows[0],
+      changed: true,
     });
   } catch (error) {
     return handleDatabaseError(res, error, "UPDATE FACULTY");
@@ -428,6 +428,7 @@ exports.updateFaculty = async (req, res) => {
 };
 
 // DELETE /faculty/:id
+
 exports.deleteFaculty = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -439,12 +440,12 @@ exports.deleteFaculty = async (req, res) => {
       });
     }
 
-    const [result] = await db.query(
-      "DELETE FROM faculty WHERE id = ?",
+    const result = await db.query(
+      "DELETE FROM faculty WHERE id = $1 RETURNING id",
       [id]
     );
 
-    if (result.affectedRows === 0) {
+    if (result.rowCount === 0) {
       return res.status(404).json({
         success: false,
         message: "Faculty member not found.",

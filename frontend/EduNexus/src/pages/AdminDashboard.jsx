@@ -29,7 +29,6 @@ import {
   FaClock,
   FaBolt,
   FaSearch,
-  FaArrowUp,
   FaBars,
   FaTimes,
 } from "react-icons/fa";
@@ -168,6 +167,7 @@ function AdminDashboard() {
 
   const mutedText = darkMode ? "text-slate-400" : "text-slate-500";
   const headingText = darkMode ? "text-white" : "text-slate-900";
+
   const subtleSurface = darkMode
     ? "bg-white/[0.04] border-white/[0.07]"
     : "bg-slate-50 border-slate-200";
@@ -203,6 +203,11 @@ function AdminDashboard() {
       label: "Timetable",
       icon: FaCalendarAlt,
       action: () => navigate("/timetables"),
+    },
+    {
+      label: "Campus Impact",
+      icon: FaBolt,
+      action: () => navigate("/impact"),
     },
   ];
 
@@ -295,6 +300,16 @@ function AdminDashboard() {
       action: () => navigate("/timetables"),
       count: "Open",
       unit: "schedule",
+    },
+    {
+      title: "Campus Impact Engine",
+      description: "Analyze faculty absence and timetable disruptions",
+      icon: FaBolt,
+      accent: "text-violet-400",
+      iconBg: "bg-violet-400/10",
+      action: () => navigate("/impact"),
+      count: "Open",
+      unit: "coordination",
     },
   ];
 
@@ -641,9 +656,7 @@ function AdminDashboard() {
                   return (
                     <article
                       key={stat.label}
-                      className={`group relative overflow-hidden rounded-2xl p-5 transition duration-300 hover:-translate-y-1 hover:border-violet-400/30 ${
-                        surface
-                      }`}
+                      className={`group relative overflow-hidden rounded-2xl p-5 transition duration-300 hover:-translate-y-1 hover:border-violet-400/30 ${surface}`}
                       style={{ animationDelay: `${index * 70}ms` }}
                     >
                       <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-violet-500/[0.05] blur-2xl transition group-hover:bg-violet-500/10" />
@@ -698,7 +711,7 @@ function AdminDashboard() {
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {quickLinks.map((link) => {
                   const Icon = link.icon;
 

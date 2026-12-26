@@ -1,4 +1,6 @@
+
 const express = require("express");
+
 const router = express.Router();
 
 const {
@@ -10,19 +12,14 @@ const {
 
 const authMiddleware = require("../middleware/authMiddleware");
 
+/* Public Authentication Routes */
+
 router.post("/register", register);
 router.post("/login", login);
 
-router.get(
-  "/me",
-  authMiddleware,
-  getProfile
-);
+/* Authenticated Account Routes */
 
-router.put(
-  "/update-profile",
-  authMiddleware,
-  updateProfile
-);
+router.get("/me", authMiddleware, getProfile);
+router.put("/update-profile", authMiddleware, updateProfile);
 
 module.exports = router;

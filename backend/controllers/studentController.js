@@ -1,137 +1,247 @@
-const db = require("../config/db");
 
-// GET ALL STUDENTS
-const getStudents = async (req, res) => {
-  try {
-    const [results] = await db.query(
-      "SELECT * FROM students"
-    );
+const { pool: db } = require("../config/supabase");
 
-    res.json({
-      success: true,
-      count: results.length,
-      data: results,
-    });
-  } catch (err) {
-    console.error("GET STUDENTS ERROR:", err);
+const validateStudent = (body = {}) => {
+  const name =
+    typeof body.name === "string" ? body.name.trim() : "";
 
-    res.status(500).json({
-      success: false,
-      error: err.message,
-    });
+  const email =
+    typeof body.email === "string"
+      ? body.email.trim().toLowerCase()
+      : "";
+
+  const course =
+    typeof body.course === "string" ? body.course.trim() : "";
+
+  const year = body.year;
+
+  const phone =
+    typeof body.phone === "string" ? body.phone.trim() : "";
+
+  if (
+    !name ||
+    !email ||
+    !course ||
+    year === undefined ||
+    year === null ||
+    year === ""
+  ) {
+    return {
+      valid: false,
+      message: "Name, email, course and year are required.",
+    };
   }
-};
 
-// ADD STUDENT
-const addStudent = async (req, res) => {
-  try {
-    const { name, email, course, year, phone } =
-      req.body;
+  if (name.length > 150 || course.length > 150) {
+    return {
+      valid: false,
+      message: "Name or course exceeds the allowed length.",
+    };
+  }
 
-    const sql = `
-      INSERT INTO students
-      (name, email, course, year, phone)
-      VALUES (?, ?, ?, ?, ?)
-    `;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      valid: false,
+      message: "Please provide a valid email address.",
+    };
+  }
 
-    const [result] = await db.query(sql, [
+  if (email.length > 255) {
+    return {
+      valid: false,
+      message: "Email address is too long.",
+    };
+  }
+
+  if (phone && phone.length > 20) {
+    return {
+      valid: false,
+      message: "Phone number is too long.",
+    };
+  }
+
+  return {
+    valid: true,
+    data: {
       name,
       email,
       course,
       year,
-      phone,
-    ]);
+      phone: phone || null,
+    },
+  };
+};
 
-    res.status(201).json({
+const validateId = (id) =>
+  /^\d+$/.test(id) && Number(id) > 0;
+
+/* GET ALL STUDENTS */
+
+const getStudents = async (req, res) => {
+  try {
+    const result = await db.query(
+      "SELECT * FROM students ORDER BY id DESC"
+    );
+
+    return res.status(200).json({
       success: true,
-      message: "Student added successfully",
-      studentId: result.insertId,
+      count: result.rows.length,
+      data: result.rows,
     });
-  } catch (err) {
-    console.error("ADD STUDENT ERROR:", err);
+  } catch (error) {
+    console.error("GET STUDENTS ERROR:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      error: err.message,
+      message: "Unable to retrieve student records.",
     });
   }
 };
 
-// DELETE STUDENT
+/* ADD STUDENT */
+
+const addStudent = async (req, res) => {
+  try {
+    const validation = validateStudent(req.body);
+
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+      });
+    }
+
+    const { name, email, course, year, phone } = validation.data;
+
+    const result = await db.query(
+      `INSERT INTO students
+        (name, email, course, year, phone)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id`,
+      [name, email, course, year, phone]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Student added successfully.",
+      studentId: result.rows[0].id,
+    });
+  } catch (error) {
+    console.error("ADD STUDENT ERROR:", error);
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "A student with this information already exists.",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to add student.",
+    });
+  }
+};
+
+/* DELETE STUDENT */
+
 const deleteStudent = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const [result] = await db.query(
-      "DELETE FROM students WHERE id = ?",
-      [id]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
+    if (!validateId(id)) {
+      return res.status(400).json({
         success: false,
-        message: "Student not found",
+        message: "Invalid student ID.",
       });
     }
 
-    res.json({
-      success: true,
-      message: "Student deleted successfully",
-    });
-  } catch (err) {
-    console.error("DELETE STUDENT ERROR:", err);
+    const result = await db.query(
+      "DELETE FROM students WHERE id = $1 RETURNING id",
+      [id]
+    );
 
-    res.status(500).json({
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Student deleted successfully.",
+    });
+  } catch (error) {
+    console.error("DELETE STUDENT ERROR:", error);
+
+    return res.status(500).json({
       success: false,
-      error: err.message,
+      message: "Unable to delete student.",
     });
   }
 };
 
-// UPDATE STUDENT
+/* UPDATE STUDENT */
+
 const updateStudent = async (req, res) => {
   try {
     const { id } = req.params;
-    const {
-      name,
-      email,
-      course,
-      year,
-      phone,
-    } = req.body;
 
-    const sql = `
-      UPDATE students
-      SET name=?, email=?, course=?, year=?, phone=?
-      WHERE id=?
-    `;
-
-    const [result] = await db.query(sql, [
-      name,
-      email,
-      course,
-      year,
-      phone,
-      id,
-    ]);
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
+    if (!validateId(id)) {
+      return res.status(400).json({
         success: false,
-        message: "Student not found",
+        message: "Invalid student ID.",
       });
     }
 
-    res.json({
-      success: true,
-      message: "Student updated successfully",
-    });
-  } catch (err) {
-    console.error("UPDATE STUDENT ERROR:", err);
+    const validation = validateStudent(req.body);
 
-    res.status(500).json({
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+      });
+    }
+
+    const { name, email, course, year, phone } = validation.data;
+
+    const result = await db.query(
+      `UPDATE students
+       SET name = $1,
+           email = $2,
+           course = $3,
+           year = $4,
+           phone = $5
+       WHERE id = $6
+       RETURNING id`,
+      [name, email, course, year, phone, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Student updated successfully.",
+    });
+  } catch (error) {
+    console.error("UPDATE STUDENT ERROR:", error);
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "A student with this information already exists.",
+      });
+    }
+
+    return res.status(500).json({
       success: false,
-      error: err.message,
+      message: "Unable to update student.",
     });
   }
 };

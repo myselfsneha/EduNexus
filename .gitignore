@@ -3,3 +3,13 @@
 node_modules
 .history
 .snapshots
+# Local database backups
+backend/backups/
+
+# Temporary development files
+*.bak
+backend/node
+frontend/EduNexus/update_dashboard.py
+
+# Packaged migration artifacts
+backend/scripts/*.zip

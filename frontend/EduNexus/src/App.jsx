@@ -17,6 +17,7 @@ import Fees from "./pages/Fees";
 import Courses from "./pages/Courses";
 import Faculty from "./pages/Faculty";
 import Timetable from "./pages/Timetable";
+import CampusImpact from "./pages/CampusImpact";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import { useTheme } from "./context/ThemeContext";
@@ -152,6 +153,16 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRole="admin">
             <Timetable />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Campus Impact Engine */}
+      <Route
+        path="/impact"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <CampusImpact />
           </ProtectedRoute>
         }
       />

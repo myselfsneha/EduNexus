@@ -1,4 +1,6 @@
+
 const express = require("express");
+
 const router = express.Router();
 
 const {
@@ -6,7 +8,16 @@ const {
   getCourses,
 } = require("../controllers/courseController");
 
-router.post("/", addCourse);
+const authMiddleware = require("../middleware/authMiddleware");
+const adminMiddleware = require("../middleware/adminMiddleware");
+
+/* All course routes require authentication */
+router.use(authMiddleware);
+
+/* Browse Courses — Authenticated Users */
 router.get("/", getCourses);
+
+/* Course Management — Admin Only */
+router.post("/", adminMiddleware, addCourse);
 
 module.exports = router;

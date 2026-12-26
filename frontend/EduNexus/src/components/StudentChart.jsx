@@ -34,6 +34,11 @@ const CHART_COLORS = [
   "#818CF8",
 ];
 
+const CHART_INITIAL_DIMENSION = {
+  width: 600,
+  height: 320,
+};
+
 function StudentChart({ students = [] }) {
   const themeContext = useTheme();
 
@@ -150,7 +155,7 @@ function StudentChart({ students = [] }) {
 
   if (totalStudents === 0) {
     return (
-      <section className="space-y-6">
+      <section className="min-w-0 space-y-6">
         <div className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-[#17132f] via-[#211747] to-[#10263d] p-6 text-white sm:p-8">
           <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-violet-500/20 blur-3xl" />
 
@@ -163,7 +168,7 @@ function StudentChart({ students = [] }) {
               Student Analytics
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
-              Your institution's student insights, all in one place.
+              Your institution&apos;s student insights, all in one place.
             </p>
           </div>
         </div>
@@ -207,7 +212,7 @@ function StudentChart({ students = [] }) {
 
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               Student Analytics
-              <span className="ml-2 text-transparent bg-clip-text bg-gradient-to-r from-violet-300 to-cyan-300">
+              <span className="ml-2 bg-gradient-to-r from-violet-300 to-cyan-300 bg-clip-text text-transparent">
                 / Insights.
               </span>
             </h1>
@@ -239,7 +244,7 @@ function StudentChart({ students = [] }) {
       </div>
 
       {/* Overview cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <div
           className={`group relative overflow-hidden rounded-2xl border p-5 transition duration-200 hover:-translate-y-1 hover:shadow-lg ${theme.panel}`}
         >
@@ -315,7 +320,7 @@ function StudentChart({ students = [] }) {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Course distribution */}
         <div className={`min-w-0 rounded-3xl border p-5 shadow-sm sm:p-6 ${theme.panel}`}>
           {chartHeading(
@@ -339,8 +344,14 @@ function StudentChart({ students = [] }) {
               No course data available.
             </div>
           ) : (
-            <div className="h-[320px] w-full sm:h-[360px]">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="relative h-[320px] min-h-[320px] w-full min-w-0 sm:h-[360px] sm:min-h-[360px]">
+              <ResponsiveContainer
+                width="100%"
+                height="100%"
+                minWidth={1}
+                minHeight={320}
+                initialDimension={CHART_INITIAL_DIMENSION}
+              >
                 <PieChart>
                   <Pie
                     data={pieData}
@@ -451,8 +462,14 @@ function StudentChart({ students = [] }) {
               No academic-year data available.
             </div>
           ) : (
-            <div className="h-[320px] w-full sm:h-[360px]">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="relative h-[320px] min-h-[320px] w-full min-w-0 sm:h-[360px] sm:min-h-[360px]">
+              <ResponsiveContainer
+                width="100%"
+                height="100%"
+                minWidth={1}
+                minHeight={320}
+                initialDimension={CHART_INITIAL_DIMENSION}
+              >
                 <BarChart
                   data={barData}
                   margin={{ top: 12, right: 8, left: -18, bottom: 8 }}

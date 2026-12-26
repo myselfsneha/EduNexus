@@ -1,26 +1,30 @@
+
 {
-  "name": "backend",
-  "version": "1.0.0",
-  "description": "",
+  "name": "edunexus-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "EduNexus Campus Coordination and Academic Continuity Platform - Backend API",
   "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "backup:supabase": "node scripts/backupSupabase.js",
+    "backup:mysql": "node scripts/backupDatabase.js",
+    "verify:migration": "node scripts/migrateToSupabase.js --verify-only",
+    "verify:faculty": "node scripts/createFacultyTable.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "file-saver": "^2.0.5",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.22.5",
-    "react-countup": "^6.5.3",
-    "react-toastify": "^11.1.0",
+    "pg": "^8.23.1",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 
-const db = require("../config/db");
+const { pool: db } = require("../config/supabase");
 
 const DAYS = [
   "Monday",
@@ -16,14 +16,45 @@ const validId = (value) =>
 
 const normalizeDay = (value) => {
   if (typeof value !== "string") return null;
-  return DAYS.find((day) => day.toLowerCase() === value.trim().toLowerCase()) || null;
+
+  return (
+    DAYS.find(
+      (day) => day.toLowerCase() === value.trim().toLowerCase()
+    ) || null
+  );
 };
 
 const validTime = (value) =>
-  typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value);
+  typeof value === "string" &&
+  /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value);
+
+const timeToSeconds = (value) => {
+  const [hours, minutes, seconds = "0"] = value.split(":");
+
+  return (
+    Number(hours) * 3600 +
+    Number(minutes) * 60 +
+    Number(seconds)
+  );
+};
 
 const handleError = (res, error, operation) => {
   console.error(`${operation} ERROR:`, error);
+
+  if (error.code === "23505") {
+    return res.status(409).json({
+      success: false,
+      message: "A record with these details already exists.",
+    });
+  }
+
+  if (error.code === "23503") {
+    return res.status(400).json({
+      success: false,
+      message: "A referenced record does not exist.",
+    });
+  }
+
   return res.status(500).json({
     success: false,
     message: "An unexpected database error occurred.",
@@ -44,8 +75,8 @@ const timetableSelect = `
     cl.room_number,
     cl.building,
     t.day_of_week,
-    TIME_FORMAT(t.start_time, '%H:%i') AS start_time,
-    TIME_FORMAT(t.end_time, '%H:%i') AS end_time,
+    TO_CHAR(t.start_time, 'HH24:MI') AS start_time,
+    TO_CHAR(t.end_time, 'HH24:MI') AS end_time,
     t.created_at
   FROM timetables t
   JOIN courses c ON c.id = t.course_id
@@ -54,48 +85,94 @@ const timetableSelect = `
   LEFT JOIN classrooms cl ON cl.id = t.classroom_id
 `;
 
+const dayOrderSql = `
+  CASE t.day_of_week
+    WHEN 'Monday' THEN 1
+    WHEN 'Tuesday' THEN 2
+    WHEN 'Wednesday' THEN 3
+    WHEN 'Thursday' THEN 4
+    WHEN 'Friday' THEN 5
+    WHEN 'Saturday' THEN 6
+    WHEN 'Sunday' THEN 7
+    ELSE 8
+  END
+`;
+
+/* GET TIMETABLE OPTIONS */
+
 exports.getOptions = async (req, res) => {
   try {
-    const [[courses], [subjects], [faculty], [classrooms]] = await Promise.all([
-      db.query("SELECT id, name FROM courses ORDER BY name"),
-      db.query("SELECT id, course_id, name FROM subjects ORDER BY name"),
+    const [
+      coursesResult,
+      subjectsResult,
+      facultyResult,
+      classroomsResult,
+    ] = await Promise.all([
       db.query(
-        "SELECT id, name, employee_code, department, designation FROM faculty WHERE status = 'active' ORDER BY name"
+        "SELECT id, name FROM courses ORDER BY name"
       ),
       db.query(
-        "SELECT id, room_number, building, capacity FROM classrooms ORDER BY room_number"
+        "SELECT id, course_id, name FROM subjects ORDER BY name"
+      ),
+      db.query(
+        `SELECT id, name, employee_code, department, designation
+         FROM faculty
+         WHERE status = 'active'
+         ORDER BY name`
+      ),
+      db.query(
+        `SELECT id, room_number, building, capacity
+         FROM classrooms
+         ORDER BY room_number`
       ),
     ]);
 
     return res.json({
       success: true,
-      data: { courses, subjects, faculty, classrooms, days: DAYS },
+      data: {
+        courses: coursesResult.rows,
+        subjects: subjectsResult.rows,
+        faculty: facultyResult.rows,
+        classrooms: classroomsResult.rows,
+        days: DAYS,
+      },
     });
   } catch (error) {
     return handleError(res, error, "GET TIMETABLE OPTIONS");
   }
 };
 
+/* GET ALL TIMETABLES */
+
 exports.getTimetables = async (req, res) => {
   try {
-    const [rows] = await db.query(
-      `${timetableSelect} ORDER BY
-        FIELD(t.day_of_week, 'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'),
-        t.start_time, c.name`
+    const result = await db.query(
+      `${timetableSelect}
+       ORDER BY ${dayOrderSql},
+       t.start_time,
+       c.name`
     );
 
-    return res.json({ success: true, count: rows.length, data: rows });
+    return res.json({
+      success: true,
+      count: result.rows.length,
+      data: result.rows,
+    });
   } catch (error) {
     return handleError(res, error, "GET TIMETABLES");
   }
 };
 
-async function validateEntry(body, res, excludeId = null) {
+/* VALIDATE TIMETABLE ENTRY */
+
+async function validateEntry(body = {}, res, excludeId = null) {
   const courseId = Number(body.course_id);
   const subjectId = Number(body.subject_id);
   const teacherId = Number(body.teacher_id);
+
   const classroomId =
-    body.classroom_id === "" || body.classroom_id === null ||
+    body.classroom_id === "" ||
+    body.classroom_id === null ||
     body.classroom_id === undefined
       ? null
       : Number(body.classroom_id);
@@ -104,11 +181,16 @@ async function validateEntry(body, res, excludeId = null) {
   const start = body.start_time;
   const end = body.end_time;
 
-  if (!validId(courseId) || !validId(subjectId) || !validId(teacherId)) {
+  if (
+    !validId(courseId) ||
+    !validId(subjectId) ||
+    !validId(teacherId)
+  ) {
     res.status(400).json({
       success: false,
       message: "Choose a valid course, subject, and faculty member.",
     });
+
     return null;
   }
 
@@ -117,137 +199,209 @@ async function validateEntry(body, res, excludeId = null) {
       success: false,
       message: "Choose a valid classroom.",
     });
+
     return null;
   }
 
-  if (!day || !validTime(start) || !validTime(end) || start >= end) {
+  if (
+    !day ||
+    !validTime(start) ||
+    !validTime(end) ||
+    timeToSeconds(start) >= timeToSeconds(end)
+  ) {
     res.status(400).json({
       success: false,
-      message: "Choose a valid day and time range. End time must be after start time.",
+      message:
+        "Choose a valid day and time range. End time must be after start time.",
     });
+
     return null;
   }
 
-  const [courseRows] = await db.query(
-    "SELECT id FROM courses WHERE id = ?",
+  /* Validate course */
+
+  const courseResult = await db.query(
+    "SELECT id FROM courses WHERE id = $1",
     [courseId]
   );
 
-  if (!courseRows.length) {
-    res.status(400).json({ success: false, message: "Course not found." });
+  if (courseResult.rows.length === 0) {
+    res.status(400).json({
+      success: false,
+      message: "Course not found.",
+    });
+
     return null;
   }
 
-  const [subjectRows] = await db.query(
-    "SELECT id FROM subjects WHERE id = ? AND course_id = ?",
+  /* Validate subject belongs to course */
+
+  const subjectResult = await db.query(
+    `SELECT id
+     FROM subjects
+     WHERE id = $1 AND course_id = $2`,
     [subjectId, courseId]
   );
 
-  if (!subjectRows.length) {
+  if (subjectResult.rows.length === 0) {
     res.status(400).json({
       success: false,
       message: "The selected subject does not belong to this course.",
     });
+
     return null;
   }
 
-  const [facultyRows] = await db.query(
-    "SELECT id FROM faculty WHERE id = ? AND status = 'active'",
+  /* Validate active faculty */
+
+  const facultyResult = await db.query(
+    `SELECT id
+     FROM faculty
+     WHERE id = $1 AND status = 'active'`,
     [teacherId]
   );
 
-  if (!facultyRows.length) {
+  if (facultyResult.rows.length === 0) {
     res.status(400).json({
       success: false,
-      message: "The selected faculty member is not active or does not exist.",
+      message:
+        "The selected faculty member is not active or does not exist.",
     });
+
     return null;
   }
 
+  /* Validate classroom */
+
   if (classroomId !== null) {
-    const [roomRows] = await db.query(
-      "SELECT id FROM classrooms WHERE id = ?",
+    const classroomResult = await db.query(
+      "SELECT id FROM classrooms WHERE id = $1",
       [classroomId]
     );
 
-    if (!roomRows.length) {
-      res.status(400).json({ success: false, message: "Classroom not found." });
+    if (classroomResult.rows.length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "Classroom not found.",
+      });
+
       return null;
     }
   }
 
-  const params = [day, end, start, teacherId];
-  let exclusion = "";
+  /* Build reusable conflict query parameters */
+
+  const exclusion = excludeId !== null
+    ? " AND id <> $5"
+    : "";
+
+  /* Faculty conflict */
+
+  const teacherParams = [
+    day,
+    end,
+    start,
+    teacherId,
+  ];
 
   if (excludeId !== null) {
-    exclusion = " AND id <> ?";
-    params.push(excludeId);
+    teacherParams.push(excludeId);
   }
 
-  const [teacherConflicts] = await db.query(
-    `SELECT id FROM timetables
-     WHERE day_of_week = ?
-       AND start_time < ?
-       AND end_time > ?
-       AND teacher_id = ?${exclusion}
+  const teacherConflicts = await db.query(
+    `SELECT id
+     FROM timetables
+     WHERE day_of_week = $1
+       AND start_time < $2
+       AND end_time > $3
+       AND teacher_id = $4
+       ${exclusion}
      LIMIT 1`,
-    params
+    teacherParams
   );
 
-  if (teacherConflicts.length) {
+  if (teacherConflicts.rows.length > 0) {
     res.status(409).json({
       success: false,
-      message: "This faculty member already has a class during that time.",
+      message:
+        "This faculty member already has a class during that time.",
       conflict: "faculty",
     });
+
     return null;
   }
 
-  if (classroomId !== null) {
-    const roomParams = [day, end, start, classroomId];
-    const roomExclusion = excludeId !== null ? " AND id <> ?" : "";
-    if (excludeId !== null) roomParams.push(excludeId);
+  /* Classroom conflict */
 
-    const [roomConflicts] = await db.query(
-      `SELECT id FROM timetables
-       WHERE day_of_week = ?
-         AND start_time < ?
-         AND end_time > ?
-         AND classroom_id = ?${roomExclusion}
+  if (classroomId !== null) {
+    const roomParams = [
+      day,
+      end,
+      start,
+      classroomId,
+    ];
+
+    if (excludeId !== null) {
+      roomParams.push(excludeId);
+    }
+
+    const roomConflicts = await db.query(
+      `SELECT id
+       FROM timetables
+       WHERE day_of_week = $1
+         AND start_time < $2
+         AND end_time > $3
+         AND classroom_id = $4
+         ${exclusion}
        LIMIT 1`,
       roomParams
     );
 
-    if (roomConflicts.length) {
+    if (roomConflicts.rows.length > 0) {
       res.status(409).json({
         success: false,
-        message: "This classroom is already booked during that time.",
+        message:
+          "This classroom is already booked during that time.",
         conflict: "classroom",
       });
+
       return null;
     }
   }
 
-  const courseParams = [day, end, start, courseId];
-  const courseExclusion = excludeId !== null ? " AND id <> ?" : "";
-  if (excludeId !== null) courseParams.push(excludeId);
+  /* Course conflict */
 
-  const [courseConflicts] = await db.query(
-    `SELECT id FROM timetables
-     WHERE day_of_week = ?
-       AND start_time < ?
-       AND end_time > ?
-       AND course_id = ?${courseExclusion}
+  const courseParams = [
+    day,
+    end,
+    start,
+    courseId,
+  ];
+
+  if (excludeId !== null) {
+    courseParams.push(excludeId);
+  }
+
+  const courseConflicts = await db.query(
+    `SELECT id
+     FROM timetables
+     WHERE day_of_week = $1
+       AND start_time < $2
+       AND end_time > $3
+       AND course_id = $4
+       ${exclusion}
      LIMIT 1`,
     courseParams
   );
 
-  if (courseConflicts.length) {
+  if (courseConflicts.rows.length > 0) {
     res.status(409).json({
       success: false,
-      message: "This course already has a scheduled class during that time.",
+      message:
+        "This course already has a scheduled class during that time.",
       conflict: "course",
     });
+
     return null;
   }
 
@@ -262,16 +416,20 @@ async function validateEntry(body, res, excludeId = null) {
   };
 }
 
+/* ADD TIMETABLE */
+
 exports.addTimetable = async (req, res) => {
   try {
     const entry = await validateEntry(req.body, res);
+
     if (!entry) return;
 
-    const [result] = await db.query(
+    const result = await db.query(
       `INSERT INTO timetables
         (course_id, subject_id, teacher_id, classroom_id,
          day_of_week, start_time, end_time)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id`,
       [
         entry.courseId,
         entry.subjectId,
@@ -283,20 +441,23 @@ exports.addTimetable = async (req, res) => {
       ]
     );
 
-    const [rows] = await db.query(
-      `${timetableSelect} WHERE t.id = ?`,
-      [result.insertId]
+    const timetableResult = await db.query(
+      `${timetableSelect}
+       WHERE t.id = $1`,
+      [result.rows[0].id]
     );
 
     return res.status(201).json({
       success: true,
       message: "Timetable entry created successfully.",
-      data: rows[0],
+      data: timetableResult.rows[0],
     });
   } catch (error) {
     return handleError(res, error, "ADD TIMETABLE");
   }
 };
+
+/* UPDATE TIMETABLE */
 
 exports.updateTimetable = async (req, res) => {
   try {
@@ -309,12 +470,12 @@ exports.updateTimetable = async (req, res) => {
       });
     }
 
-    const [existing] = await db.query(
-      "SELECT id FROM timetables WHERE id = ?",
+    const existing = await db.query(
+      "SELECT id FROM timetables WHERE id = $1",
       [id]
     );
 
-    if (!existing.length) {
+    if (existing.rows.length === 0) {
       return res.status(404).json({
         success: false,
         message: "Timetable entry not found.",
@@ -322,13 +483,19 @@ exports.updateTimetable = async (req, res) => {
     }
 
     const entry = await validateEntry(req.body, res, id);
+
     if (!entry) return;
 
     await db.query(
       `UPDATE timetables
-       SET course_id = ?, subject_id = ?, teacher_id = ?, classroom_id = ?,
-           day_of_week = ?, start_time = ?, end_time = ?
-       WHERE id = ?`,
+       SET course_id = $1,
+           subject_id = $2,
+           teacher_id = $3,
+           classroom_id = $4,
+           day_of_week = $5,
+           start_time = $6,
+           end_time = $7
+       WHERE id = $8`,
       [
         entry.courseId,
         entry.subjectId,
@@ -341,20 +508,23 @@ exports.updateTimetable = async (req, res) => {
       ]
     );
 
-    const [rows] = await db.query(
-      `${timetableSelect} WHERE t.id = ?`,
+    const timetableResult = await db.query(
+      `${timetableSelect}
+       WHERE t.id = $1`,
       [id]
     );
 
     return res.json({
       success: true,
       message: "Timetable entry updated successfully.",
-      data: rows[0],
+      data: timetableResult.rows[0],
     });
   } catch (error) {
     return handleError(res, error, "UPDATE TIMETABLE");
   }
 };
+
+/* DELETE TIMETABLE */
 
 exports.deleteTimetable = async (req, res) => {
   try {
@@ -367,12 +537,12 @@ exports.deleteTimetable = async (req, res) => {
       });
     }
 
-    const [result] = await db.query(
-      "DELETE FROM timetables WHERE id = ?",
+    const result = await db.query(
+      "DELETE FROM timetables WHERE id = $1 RETURNING id",
       [id]
     );
 
-    if (!result.affectedRows) {
+    if (result.rowCount === 0) {
       return res.status(404).json({
         success: false,
         message: "Timetable entry not found.",
@@ -388,50 +558,84 @@ exports.deleteTimetable = async (req, res) => {
   }
 };
 
+/* ADD SUBJECT */
+
 exports.addSubject = async (req, res) => {
   try {
-    const courseId = Number(req.body.course_id);
-    const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+    const courseId = Number(req.body?.course_id);
+
+    const name =
+      typeof req.body?.name === "string"
+        ? req.body.name.trim()
+        : "";
 
     if (!validId(courseId) || !name || name.length > 255) {
       return res.status(400).json({
         success: false,
-        message: "Choose a valid course and provide a subject name (max 255 characters).",
+        message:
+          "Choose a valid course and provide a subject name (max 255 characters).",
       });
     }
 
-    const [courses] = await db.query("SELECT id FROM courses WHERE id = ?", [courseId]);
-    if (!courses.length) {
-      return res.status(400).json({ success: false, message: "Course not found." });
+    const courses = await db.query(
+      "SELECT id FROM courses WHERE id = $1",
+      [courseId]
+    );
+
+    if (courses.rows.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Course not found.",
+      });
     }
 
-    const [result] = await db.query(
-      "INSERT INTO subjects (course_id, name) VALUES (?, ?)",
+    const result = await db.query(
+      `INSERT INTO subjects (course_id, name)
+       VALUES ($1, $2)
+       RETURNING id`,
       [courseId, name]
     );
 
     return res.status(201).json({
       success: true,
       message: "Subject added successfully.",
-      data: { id: result.insertId, course_id: courseId, name },
+      data: {
+        id: result.rows[0].id,
+        course_id: courseId,
+        name,
+      },
     });
   } catch (error) {
     return handleError(res, error, "ADD SUBJECT");
   }
 };
 
+/* ADD CLASSROOM */
+
 exports.addClassroom = async (req, res) => {
   try {
     const roomNumber =
-      typeof req.body.room_number === "string" ? req.body.room_number.trim() : "";
-    const building =
-      typeof req.body.building === "string" ? req.body.building.trim() : null;
-    const capacity = Number(req.body.capacity);
+      typeof req.body?.room_number === "string"
+        ? req.body.room_number.trim()
+        : "";
 
-    if (!roomNumber || roomNumber.length > 50 || !Number.isSafeInteger(capacity) || capacity <= 0) {
+    const building =
+      typeof req.body?.building === "string"
+        ? req.body.building.trim()
+        : null;
+
+    const capacity = Number(req.body?.capacity);
+
+    if (
+      !roomNumber ||
+      roomNumber.length > 50 ||
+      !Number.isSafeInteger(capacity) ||
+      capacity <= 0
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Provide a room number (max 50 characters) and a positive whole-number capacity.",
+        message:
+          "Provide a room number (max 50 characters) and a positive whole-number capacity.",
       });
     }
 
@@ -442,27 +646,35 @@ exports.addClassroom = async (req, res) => {
       });
     }
 
-    const [existing] = await db.query(
-      "SELECT id FROM classrooms WHERE room_number = ?",
+    const existing = await db.query(
+      "SELECT id FROM classrooms WHERE room_number = $1",
       [roomNumber]
     );
 
-    if (existing.length) {
+    if (existing.rows.length > 0) {
       return res.status(409).json({
         success: false,
-        message: "A classroom with this room number already exists.",
+        message:
+          "A classroom with this room number already exists.",
       });
     }
 
-    const [result] = await db.query(
-      "INSERT INTO classrooms (room_number, building, capacity) VALUES (?, ?, ?)",
+    const result = await db.query(
+      `INSERT INTO classrooms (room_number, building, capacity)
+       VALUES ($1, $2, $3)
+       RETURNING id`,
       [roomNumber, building || null, capacity]
     );
 
     return res.status(201).json({
       success: true,
       message: "Classroom added successfully.",
-      data: { id: result.insertId, room_number: roomNumber, building, capacity },
+      data: {
+        id: result.rows[0].id,
+        room_number: roomNumber,
+        building,
+        capacity,
+      },
     });
   } catch (error) {
     return handleError(res, error, "ADD CLASSROOM");
