@@ -1,34 +1,57 @@
 
-import { FaMoon, FaSun } from "react-icons/fa";
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
 function ThemeToggle() {
   const { darkMode, toggleTheme } = useTheme();
 
+  const label = darkMode ? "Switch to light mode" : "Switch to dark mode";
+
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
+      aria-label={label}
       aria-pressed={Boolean(darkMode)}
-      title={`Switch to ${darkMode ? "light" : "dark"} mode`}
-      className={`group inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 ${
-        darkMode
-          ? "border-white/10 bg-[#111a2e] text-amber-300 hover:border-violet-400/40 hover:bg-[#18233b] focus:ring-offset-[#080d1b]"
-          : "border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 focus:ring-offset-white"
-      }`}
+      title={label}
+      className={`
+        group inline-flex items-center justify-center gap-2.5
+        rounded-xl border px-3 py-2.5
+        text-sm font-medium
+        transition-colors duration-200
+        focus-visible:outline-none
+        focus-visible:ring-2 focus-visible:ring-indigo-500
+        focus-visible:ring-offset-2
+        ${
+          darkMode
+            ? "border-slate-700 bg-slate-800/80 text-slate-200 hover:border-slate-600 hover:bg-slate-700"
+            : "border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:bg-slate-50 hover:text-indigo-700"
+        }
+      `}
     >
       <span
-        className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
-          darkMode
-            ? "bg-amber-400/10 text-amber-300"
-            : "bg-violet-500/10 text-violet-600"
-        }`}
+        className={`
+          flex h-8 w-8 items-center justify-center rounded-lg
+          transition-colors duration-200
+          ${
+            darkMode
+              ? "bg-amber-400/10 text-amber-300"
+              : "bg-indigo-50 text-indigo-600"
+          }
+        `}
       >
         {darkMode ? (
-          <FaSun className="text-sm transition-transform duration-300 group-hover:rotate-45" />
+          <Sun
+            size={17}
+            strokeWidth={2}
+            className="transition-transform duration-300 group-hover:rotate-45"
+          />
         ) : (
-          <FaMoon className="text-sm transition-transform duration-300 group-hover:-rotate-12" />
+          <Moon
+            size={17}
+            strokeWidth={2}
+            className="transition-transform duration-300 group-hover:-rotate-12"
+          />
         )}
       </span>
 

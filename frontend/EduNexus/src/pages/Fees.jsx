@@ -1,5 +1,22 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CalendarDays,
+  CheckCircle2,
+  CircleDollarSign,
+  Clock3,
+  CreditCard,
+  IndianRupee,
+  Plus,
+  RefreshCw,
+  Search,
+  X,
+  XCircle,
+  Wallet,
+  Users,
+  ArrowUpRight,
+} from "lucide-react";
+
 import API from "../api";
 import { useTheme } from "../context/ThemeContext";
 
@@ -49,30 +66,42 @@ function Fees() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
-  const pageBackground = darkMode
-    ? "bg-slate-950 text-slate-100"
-    : "bg-slate-50 text-slate-900";
-
-  const panelBackground = darkMode
+  const panelClass = darkMode
     ? "border-slate-800 bg-slate-900"
     : "border-slate-200 bg-white";
 
-  const mutedText = darkMode ? "text-slate-400" : "text-slate-500";
+  const headingClass = darkMode
+    ? "text-slate-100"
+    : "text-slate-900";
 
-  const inputStyles = `w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 ${
+  const mutedText = darkMode
+    ? "text-slate-400"
+    : "text-slate-500";
+
+  const inputStyles = `w-full rounded-xl border px-3.5 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:cursor-not-allowed disabled:opacity-60 ${
     darkMode
-      ? "border-slate-700 bg-slate-950 text-slate-100 placeholder:text-slate-500"
-      : "border-slate-200 bg-white text-slate-800 placeholder:text-slate-400"
+      ? "border-slate-700 bg-slate-950 text-slate-100"
+      : "border-slate-200 bg-white text-slate-800"
   }`;
 
   const fetchStudents = useCallback(async () => {
     const response = await API.get("/students");
-    setStudents(response.data.data || []);
+
+    setStudents(
+      Array.isArray(response.data?.data)
+        ? response.data.data
+        : []
+    );
   }, []);
 
   const fetchFees = useCallback(async () => {
     const response = await API.get("/fees");
-    setFees(response.data.data || []);
+
+    setFees(
+      Array.isArray(response.data?.data)
+        ? response.data.data
+        : []
+    );
   }, []);
 
   const loadData = useCallback(async () => {
@@ -80,10 +109,15 @@ function Fees() {
     setError("");
 
     try {
-      await Promise.all([fetchStudents(), fetchFees()]);
+      await Promise.all([
+        fetchStudents(),
+        fetchFees(),
+      ]);
     } catch (err) {
       console.error("Failed to load fee data:", err);
-      setError("Couldn't load fee records. Please try refreshing the data.");
+      setError(
+        "Couldn't load fee records. Please try refreshing the data."
+      );
     } finally {
       setLoading(false);
     }
@@ -146,13 +180,10 @@ function Fees() {
     }
   };
 
-  const getStudentForFee = (fee) => {
-    const student = students.find(
+  const getStudentForFee = (fee) =>
+    students.find(
       (item) => String(item.id) === String(fee.student_id)
-    );
-
-    return student || null;
-  };
+    ) || null;
 
   const getStudentName = (fee) => {
     const student = getStudentForFee(fee);
@@ -165,8 +196,13 @@ function Fees() {
     );
   };
 
-  const paidFees = fees.filter((fee) => fee.status === "Paid");
-  const pendingFees = fees.filter((fee) => fee.status === "Pending");
+  const paidFees = fees.filter(
+    (fee) => fee.status === "Paid"
+  );
+
+  const pendingFees = fees.filter(
+    (fee) => fee.status === "Pending"
+  );
 
   const totalPaid = paidFees.reduce(
     (total, fee) => total + (Number(fee.amount) || 0),
@@ -197,7 +233,8 @@ function Fees() {
         status.includes(query);
 
       const matchesStatus =
-        statusFilter === "All" || fee.status === statusFilter;
+        statusFilter === "All" ||
+        fee.status === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
@@ -207,70 +244,86 @@ function Fees() {
     {
       title: "Total collected",
       value: formatAmount(totalPaid),
-      count: `${paidFees.length} paid record${paidFees.length === 1 ? "" : "s"}`,
-      icon: "₹",
-      color: "emerald",
+      detail: `${paidFees.length} paid record${paidFees.length === 1 ? "" : "s"}`,
+      icon: Wallet,
+      tone: "emerald",
     },
     {
       title: "Pending amount",
       value: formatAmount(totalPending),
-      count: `${pendingFees.length} pending record${pendingFees.length === 1 ? "" : "s"}`,
-      icon: "◷",
-      color: "amber",
+      detail: `${pendingFees.length} pending record${pendingFees.length === 1 ? "" : "s"}`,
+      icon: Clock3,
+      tone: "amber",
     },
     {
       title: "Total records",
       value: fees.length.toLocaleString("en-IN"),
-      count: `${students.length} student${students.length === 1 ? "" : "s"} available`,
-      icon: "▤",
-      color: "violet",
+      detail: `${students.length} student${students.length === 1 ? "" : "s"} available`,
+      icon: CreditCard,
+      tone: "indigo",
     },
   ];
 
-  const colorStyles = {
+  const summaryTone = {
     emerald: darkMode
-      ? "border-emerald-900/70 bg-emerald-950/40 text-emerald-300"
-      : "border-emerald-100 bg-emerald-50 text-emerald-700",
+      ? "bg-emerald-400/10 text-emerald-300"
+      : "bg-emerald-50 text-emerald-700",
     amber: darkMode
-      ? "border-amber-900/70 bg-amber-950/40 text-amber-300"
-      : "border-amber-100 bg-amber-50 text-amber-700",
-    violet: darkMode
-      ? "border-violet-900/70 bg-violet-950/40 text-violet-300"
-      : "border-violet-100 bg-violet-50 text-violet-700",
+      ? "bg-amber-400/10 text-amber-300"
+      : "bg-amber-50 text-amber-700",
+    indigo: darkMode
+      ? "bg-indigo-400/10 text-indigo-300"
+      : "bg-indigo-50 text-indigo-700",
   };
 
   const statusStyles = (status) => {
     if (status === "Paid") {
       return darkMode
-        ? "border-emerald-800 bg-emerald-950/60 text-emerald-300"
-        : "border-emerald-200 bg-emerald-50 text-emerald-700";
+        ? "bg-emerald-400/10 text-emerald-300"
+        : "bg-emerald-50 text-emerald-700";
+    }
+
+    if (status === "Pending") {
+      return darkMode
+        ? "bg-amber-400/10 text-amber-300"
+        : "bg-amber-50 text-amber-700";
     }
 
     return darkMode
-      ? "border-amber-800 bg-amber-950/60 text-amber-300"
-      : "border-amber-200 bg-amber-50 text-amber-700";
+      ? "bg-slate-800 text-slate-300"
+      : "bg-slate-100 text-slate-600";
+  };
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("All");
+  };
+
+  const clearForm = () => {
+    setFormData(initialFormData);
+    setError("");
+    setSuccess("");
   };
 
   return (
-    <div className={`min-h-screen p-4 transition-colors sm:p-6 lg:p-8 ${pageBackground}`}>
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="min-h-full">
+      <div className="mx-auto w-full max-w-[1440px] space-y-6">
+
         {/* Page heading */}
-        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="mb-2 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-violet-500" />
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-500">
-                EduNexus / Finance
-              </p>
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400">
+              <CircleDollarSign size={15} />
+              Academic finance
             </div>
 
-            <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-              Fee management<span className="text-violet-500">.</span>
+            <h1 className={`text-2xl font-bold tracking-tight sm:text-3xl ${headingClass}`}>
+              Fee management
             </h1>
 
-            <p className={`mt-2 max-w-xl text-sm leading-6 ${mutedText}`}>
-              Track fee records, monitor pending payments, and keep student
-              finances organized in one place.
+            <p className={`mt-2 max-w-2xl text-sm leading-6 ${mutedText}`}>
+              Manage student fee records, monitor collections, and keep track
+              of outstanding payments.
             </p>
           </div>
 
@@ -278,10 +331,17 @@ function Fees() {
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-violet-500/30 px-4 py-3 text-sm font-semibold text-violet-500 transition hover:bg-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50 sm:self-center"
+            className={`inline-flex items-center justify-center gap-2 self-start rounded-xl border px-4 py-2.5 text-sm font-semibold transition hover:border-indigo-300 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto ${
+              darkMode
+                ? "border-slate-700 bg-slate-900 text-slate-300"
+                : "border-slate-200 bg-white text-slate-700"
+            }`}
           >
-            <span aria-hidden="true">↻</span>
-            {loading ? "Refreshing..." : "Refresh data"}
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
+            {loading ? "Refreshing..." : "Refresh"}
           </button>
         </header>
 
@@ -290,52 +350,57 @@ function Fees() {
           aria-label="Fee summary"
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
         >
-          {summaryCards.map((card) => (
-            <article
-              key={card.title}
-              className={`rounded-2xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6 ${panelBackground}`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className={`text-sm font-medium ${mutedText}`}>
-                    {card.title}
-                  </p>
+          {summaryCards.map((card) => {
+            const Icon = card.icon;
 
-                  <p className="mt-3 break-words text-2xl font-black tracking-tight sm:text-3xl">
-                    {card.value}
-                  </p>
+            return (
+              <article
+                key={card.title}
+                className={`rounded-2xl border p-5 shadow-sm transition hover:shadow-md sm:p-6 ${panelClass}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className={`text-sm font-medium ${mutedText}`}>
+                      {card.title}
+                    </p>
 
-                  <p className={`mt-2 text-xs ${mutedText}`}>
-                    {card.count}
-                  </p>
+                    <p className={`mt-3 break-words text-2xl font-bold tracking-tight sm:text-3xl ${headingClass}`}>
+                      {loading ? "—" : card.value}
+                    </p>
+
+                    <p className={`mt-2 text-xs ${mutedText}`}>
+                      {card.detail}
+                    </p>
+                  </div>
+
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${summaryTone[card.tone]}`}>
+                    <Icon size={20} />
+                  </div>
                 </div>
-
-                <div
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-black ${colorStyles[card.color]}`}
-                  aria-hidden="true"
-                >
-                  {card.icon}
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </section>
 
-        {/* Feedback messages */}
+        {/* Feedback */}
         {error && (
           <div
             role="alert"
-            className={`flex flex-col justify-between gap-3 rounded-xl border border-red-500/30 p-4 text-sm sm:flex-row sm:items-center ${
+            className={`flex flex-col gap-3 rounded-xl border p-4 text-sm sm:flex-row sm:items-center sm:justify-between ${
               darkMode
-                ? "bg-red-950/30 text-red-300"
-                : "bg-red-50 text-red-700"
+                ? "border-rose-900 bg-rose-950/40 text-rose-300"
+                : "border-rose-200 bg-rose-50 text-rose-800"
             }`}
           >
-            <p>{error}</p>
+            <div className="flex items-start gap-2">
+              <XCircle size={18} className="mt-0.5 shrink-0" />
+              <p>{error}</p>
+            </div>
+
             <button
               type="button"
               onClick={loadData}
-              className="shrink-0 font-bold underline underline-offset-4"
+              className="shrink-0 font-semibold underline underline-offset-4"
             >
               Try again
             </button>
@@ -345,46 +410,41 @@ function Fees() {
         {success && (
           <div
             role="status"
-            className={`rounded-xl border border-emerald-500/30 p-4 text-sm ${
+            className={`flex items-center gap-2 rounded-xl border p-4 text-sm ${
               darkMode
-                ? "bg-emerald-950/30 text-emerald-300"
-                : "bg-emerald-50 text-emerald-700"
+                ? "border-emerald-900 bg-emerald-950/40 text-emerald-300"
+                : "border-emerald-200 bg-emerald-50 text-emerald-800"
             }`}
           >
-            ✓ {success}
+            <CheckCircle2 size={18} />
+            {success}
           </div>
         )}
 
-        {/* Add fee form */}
-        <section
-          className={`overflow-hidden rounded-2xl border shadow-sm ${panelBackground}`}
-        >
-          <div
-            className={`border-b p-5 sm:p-6 ${
-              darkMode ? "border-slate-800" : "border-slate-100"
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-xl text-violet-500">
-                +
-              </div>
+        {/* Add fee record */}
+        <section className={`overflow-hidden rounded-2xl border shadow-sm ${panelClass}`}>
+          <div className={`flex items-center gap-3 border-b px-5 py-5 sm:px-6 ${darkMode ? "border-slate-800" : "border-slate-100"}`}>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+              <Plus size={20} />
+            </div>
 
-              <div>
-                <h2 className="text-lg font-bold">Add fee record</h2>
-                <p className={`mt-1 text-sm ${mutedText}`}>
-                  Record a student's fee amount and payment status.
-                </p>
-              </div>
+            <div>
+              <h2 className={`font-semibold ${headingClass}`}>
+                Add fee record
+              </h2>
+              <p className={`mt-0.5 text-sm ${mutedText}`}>
+                Record a student's fee amount and payment status.
+              </p>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 p-5 sm:p-6 md:grid-cols-2 xl:grid-cols-4">
+          <form
+            onSubmit={handleSubmit}
+            className="grid grid-cols-1 gap-4 p-5 sm:p-6 md:grid-cols-2 xl:grid-cols-4"
+          >
             <div>
-              <label
-                htmlFor="fee-student"
-                className="mb-2 block text-sm font-semibold"
-              >
-                Student <span className="text-red-500">*</span>
+              <label htmlFor="fee-student" className={`mb-2 block text-sm font-medium ${headingClass}`}>
+                Student <span className="text-rose-500">*</span>
               </label>
 
               <select
@@ -394,6 +454,7 @@ function Fees() {
                 value={formData.student_id}
                 onChange={handleInputChange}
                 required
+                disabled={loading || saving}
               >
                 <option value="">Select student</option>
 
@@ -412,11 +473,8 @@ function Fees() {
             </div>
 
             <div>
-              <label
-                htmlFor="fee-amount"
-                className="mb-2 block text-sm font-semibold"
-              >
-                Amount (₹) <span className="text-red-500">*</span>
+              <label htmlFor="fee-amount" className={`mb-2 block text-sm font-medium ${headingClass}`}>
+                Amount (₹) <span className="text-rose-500">*</span>
               </label>
 
               <input
@@ -431,14 +489,12 @@ function Fees() {
                 value={formData.amount}
                 onChange={handleInputChange}
                 required
+                disabled={saving}
               />
             </div>
 
             <div>
-              <label
-                htmlFor="fee-status"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="fee-status" className={`mb-2 block text-sm font-medium ${headingClass}`}>
                 Payment status
               </label>
 
@@ -448,6 +504,7 @@ function Fees() {
                 className={inputStyles}
                 value={formData.status}
                 onChange={handleInputChange}
+                disabled={saving}
               >
                 <option value="Paid">Paid</option>
                 <option value="Pending">Pending</option>
@@ -455,10 +512,7 @@ function Fees() {
             </div>
 
             <div>
-              <label
-                htmlFor="fee-date"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="fee-date" className={`mb-2 block text-sm font-medium ${headingClass}`}>
                 Payment date
               </label>
 
@@ -469,49 +523,55 @@ function Fees() {
                 className={inputStyles}
                 value={formData.payment_date}
                 onChange={handleInputChange}
+                disabled={saving}
               />
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row md:col-span-2 xl:col-span-4 xl:justify-end">
               <button
                 type="button"
-                onClick={() => {
-                  setFormData(initialFormData);
-                  setError("");
-                  setSuccess("");
-                }}
-                className={`rounded-xl border px-5 py-3 text-sm font-semibold transition ${
+                onClick={clearForm}
+                disabled={saving}
+                className={`inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition disabled:opacity-50 ${
                   darkMode
                     ? "border-slate-700 text-slate-300 hover:bg-slate-800"
                     : "border-slate-200 text-slate-600 hover:bg-slate-50"
                 }`}
               >
+                <X size={16} />
                 Clear form
               </button>
 
               <button
                 type="submit"
                 disabled={saving || loading || students.length === 0}
-                className="rounded-xl bg-violet-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-600/20 transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {saving ? "Saving fee..." : "＋ Save fee record"}
+                {saving ? (
+                  <>
+                    <RefreshCw size={16} className="animate-spin" />
+                    Saving fee...
+                  </>
+                ) : (
+                  <>
+                    <Plus size={17} />
+                    Save fee record
+                  </>
+                )}
               </button>
             </div>
           </form>
         </section>
 
         {/* Fee records */}
-        <section
-          className={`overflow-hidden rounded-2xl border shadow-sm ${panelBackground}`}
-        >
-          <div
-            className={`border-b p-5 sm:p-6 ${
-              darkMode ? "border-slate-800" : "border-slate-100"
-            }`}
-          >
-            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+        <section className={`overflow-hidden rounded-2xl border shadow-sm ${panelClass}`}>
+          <div className={`border-b p-5 sm:p-6 ${darkMode ? "border-slate-800" : "border-slate-100"}`}>
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <h2 className="text-lg font-bold">Fee records</h2>
+                <h2 className={`font-semibold ${headingClass}`}>
+                  Fee records
+                </h2>
+
                 <p className={`mt-1 text-sm ${mutedText}`}>
                   Showing {filteredFees.length} of {fees.length} records
                 </p>
@@ -519,24 +579,22 @@ function Fees() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="relative">
+                  <Search
+                    size={17}
+                    className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 ${mutedText}`}
+                  />
+
                   <label htmlFor="fee-search" className="sr-only">
                     Search fee records
                   </label>
 
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${mutedText}`}
-                  >
-                    ⌕
-                  </span>
-
                   <input
                     id="fee-search"
                     type="search"
-                    placeholder="Search records..."
+                    placeholder="Search student, amount or date..."
                     value={searchTerm}
                     onChange={(event) => setSearchTerm(event.target.value)}
-                    className={`${inputStyles} pl-9`}
+                    className={`${inputStyles} pl-10`}
                   />
                 </div>
 
@@ -558,41 +616,59 @@ function Fees() {
                 </div>
               </div>
             </div>
+
+            {(searchTerm.trim() || statusFilter !== "All") && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400"
+              >
+                Clear filters
+                <X size={13} />
+              </button>
+            )}
           </div>
 
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-16">
-              <div className="h-9 w-9 animate-spin rounded-full border-4 border-violet-500/20 border-t-violet-500" />
+              <RefreshCw size={24} className="animate-spin text-indigo-500" />
               <p className={`text-sm ${mutedText}`}>
                 Loading fee records...
               </p>
             </div>
           ) : fees.length === 0 ? (
             <div className="px-6 py-16 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/10 text-2xl text-violet-500">
-                ₹
+              <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${darkMode ? "bg-slate-800 text-slate-300" : "bg-indigo-50 text-indigo-600"}`}>
+                <IndianRupee size={25} />
               </div>
 
-              <h3 className="mt-4 font-bold">No fee records yet</h3>
+              <h3 className={`mt-4 font-semibold ${headingClass}`}>
+                No fee records yet
+              </h3>
+
               <p className={`mx-auto mt-2 max-w-sm text-sm ${mutedText}`}>
-                Your fee records will appear here once you add the first
-                entry using the form above.
+                Fee records will appear here once you add the first entry
+                using the form above.
               </p>
             </div>
           ) : filteredFees.length === 0 ? (
             <div className="px-6 py-14 text-center">
-              <h3 className="font-bold">No matching records</h3>
-              <p className={`mt-2 text-sm ${mutedText}`}>
+              <div className={`mx-auto flex h-12 w-12 items-center justify-center rounded-xl ${darkMode ? "bg-slate-800 text-slate-400" : "bg-slate-100 text-slate-500"}`}>
+                <Search size={21} />
+              </div>
+
+              <h3 className={`mt-3 font-semibold ${headingClass}`}>
+                No matching records
+              </h3>
+
+              <p className={`mt-1 text-sm ${mutedText}`}>
                 Try changing your search or status filter.
               </p>
 
               <button
                 type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  setStatusFilter("All");
-                }}
-                className="mt-4 text-sm font-bold text-violet-500 hover:text-violet-400"
+                onClick={clearFilters}
+                className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
               >
                 Clear filters
               </button>
@@ -601,132 +677,126 @@ function Fees() {
             <>
               {/* Mobile cards */}
               <div className="grid grid-cols-1 gap-3 p-4 md:hidden">
-                {filteredFees.map((fee, index) => (
-                  <article
-                    key={fee.id ?? `${fee.student_id}-${fee.payment_date}-${index}`}
-                    className={`rounded-xl border p-4 ${
-                      darkMode ? "border-slate-800 bg-slate-950/60" : "border-slate-100 bg-slate-50"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="break-words font-bold">
-                          {getStudentName(fee)}
-                        </p>
-                        <p className={`mt-1 text-xs ${mutedText}`}>
-                          Student ID: {fee.student_id ?? "—"}
-                        </p>
+                {filteredFees.map((fee, index) => {
+                  const studentName = getStudentName(fee);
+
+                  return (
+                    <article
+                      key={fee.id ?? `${fee.student_id}-${fee.payment_date}-${index}`}
+                      className={`rounded-xl border p-4 ${darkMode ? "border-slate-800 bg-slate-950/50" : "border-slate-200 bg-slate-50/70"}`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${darkMode ? "bg-indigo-400/10 text-indigo-300" : "bg-indigo-50 text-indigo-600"}`}>
+                            {studentName.trim().charAt(0).toUpperCase()}
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className={`break-words text-sm font-semibold ${headingClass}`}>
+                              {studentName}
+                            </p>
+
+                            <p className={`mt-1 text-xs ${mutedText}`}>
+                              Student ID: {fee.student_id ?? "—"}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles(fee.status)}`}>
+                          {fee.status || "Unknown"}
+                        </span>
                       </div>
 
-                      <span
-                        className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold ${statusStyles(fee.status)}`}
-                      >
-                        {fee.status || "Unknown"}
-                      </span>
-                    </div>
+                      <div className={`mt-4 flex items-end justify-between gap-3 border-t pt-3 ${darkMode ? "border-slate-800" : "border-slate-200"}`}>
+                        <div>
+                          <p className={`text-xs ${mutedText}`}>Amount</p>
+                          <p className={`mt-1 text-lg font-bold ${headingClass}`}>
+                            {formatAmount(fee.amount)}
+                          </p>
+                        </div>
 
-                    <div className="mt-4 flex items-end justify-between gap-3">
-                      <div>
-                        <p className={`text-xs ${mutedText}`}>Amount</p>
-                        <p className="mt-1 text-lg font-black">
-                          {formatAmount(fee.amount)}
-                        </p>
+                        <div className="text-right">
+                          <p className={`text-xs ${mutedText}`}>Payment date</p>
+                          <p className={`mt-1 text-sm font-medium ${headingClass}`}>
+                            {formatDate(fee.payment_date)}
+                          </p>
+                        </div>
                       </div>
-
-                      <div className="text-right">
-                        <p className={`text-xs ${mutedText}`}>Payment date</p>
-                        <p className="mt-1 text-sm font-medium">
-                          {formatDate(fee.payment_date)}
-                        </p>
-                      </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
 
               {/* Desktop table */}
               <div className="hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[650px] text-left text-sm">
-                  <thead
-                    className={
-                      darkMode
-                        ? "bg-slate-950/70 text-slate-400"
-                        : "bg-slate-50 text-slate-500"
-                    }
-                  >
-                    <tr>
-                      <th className="px-6 py-4 font-semibold">Student</th>
-                      <th className="px-6 py-4 font-semibold">Student ID</th>
-                      <th className="px-6 py-4 font-semibold">Amount</th>
-                      <th className="px-6 py-4 font-semibold">Payment date</th>
-                      <th className="px-6 py-4 font-semibold">Status</th>
+                <table className="w-full min-w-[700px] text-left text-sm">
+                  <thead className={darkMode ? "bg-slate-950/70 text-slate-400" : "bg-slate-50 text-slate-500"}>
+                    <tr className="text-xs font-semibold uppercase tracking-wider">
+                      <th className="px-6 py-3.5">Student</th>
+                      <th className="px-6 py-3.5">Student ID</th>
+                      <th className="px-6 py-3.5">Amount</th>
+                      <th className="px-6 py-3.5">Payment date</th>
+                      <th className="px-6 py-3.5">Status</th>
                     </tr>
                   </thead>
 
-                  <tbody
-                    className={`divide-y ${
-                      darkMode ? "divide-slate-800" : "divide-slate-100"
-                    }`}
-                  >
-                    {filteredFees.map((fee, index) => (
-                      <tr
-                        key={fee.id ?? `${fee.student_id}-${fee.payment_date}-${index}`}
-                        className={`transition ${
-                          darkMode ? "hover:bg-slate-800/40" : "hover:bg-violet-50/40"
-                        }`}
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-sm font-black text-violet-500">
-                              {getStudentName(fee).charAt(0).toUpperCase()}
+                  <tbody className={`divide-y ${darkMode ? "divide-slate-800" : "divide-slate-100"}`}>
+                    {filteredFees.map((fee, index) => {
+                      const studentName = getStudentName(fee);
+
+                      return (
+                        <tr
+                          key={fee.id ?? `${fee.student_id}-${fee.payment_date}-${index}`}
+                          className={`transition-colors ${darkMode ? "hover:bg-slate-800/40" : "hover:bg-slate-50"}`}
+                        >
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${darkMode ? "bg-indigo-400/10 text-indigo-300" : "bg-indigo-50 text-indigo-600"}`}>
+                                {studentName.trim().charAt(0).toUpperCase()}
+                              </div>
+
+                              <span className={`font-semibold ${headingClass}`}>
+                                {studentName}
+                              </span>
                             </div>
-                            <span className="font-semibold">
-                              {getStudentName(fee)}
+                          </td>
+
+                          <td className={`px-6 py-4 ${mutedText}`}>
+                            #{fee.student_id ?? "—"}
+                          </td>
+
+                          <td className={`px-6 py-4 font-semibold ${headingClass}`}>
+                            {formatAmount(fee.amount)}
+                          </td>
+
+                          <td className={`px-6 py-4 ${mutedText}`}>
+                            <span className="inline-flex items-center gap-2">
+                              <CalendarDays size={14} />
+                              {formatDate(fee.payment_date)}
                             </span>
-                          </div>
-                        </td>
+                          </td>
 
-                        <td className={`px-6 py-4 ${mutedText}`}>
-                          #{fee.student_id ?? "—"}
-                        </td>
-
-                        <td className="px-6 py-4 font-bold">
-                          {formatAmount(fee.amount)}
-                        </td>
-
-                        <td className={`px-6 py-4 ${mutedText}`}>
-                          {formatDate(fee.payment_date)}
-                        </td>
-
-                        <td className="px-6 py-4">
-                          <span
-                            className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold ${statusStyles(fee.status)}`}
-                          >
-                            <span
-                              className={`mr-2 mt-1 h-1.5 w-1.5 rounded-full ${
-                                fee.status === "Paid"
-                                  ? "bg-emerald-500"
-                                  : "bg-amber-500"
-                              }`}
-                            />
-                            {fee.status || "Unknown"}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                          <td className="px-6 py-4">
+                            <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles(fee.status)}`}>
+                              <span className={`h-1.5 w-1.5 rounded-full ${fee.status === "Paid" ? "bg-emerald-500" : fee.status === "Pending" ? "bg-amber-500" : "bg-slate-400"}`} />
+                              {fee.status || "Unknown"}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </>
           )}
 
-          <div
-            className={`border-t px-5 py-4 text-xs ${mutedText} ${
-              darkMode ? "border-slate-800" : "border-slate-100"
-            }`}
-          >
-            Fee records are displayed from your existing EduNexus API.
-          </div>
+          <footer className={`flex flex-col gap-1 border-t px-5 py-3.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6 ${darkMode ? "border-slate-800 text-slate-500" : "border-slate-100 text-slate-400"}`}>
+            <span>EduNexus · Fee management</span>
+            <span>
+              Showing {filteredFees.length} of {fees.length} records
+            </span>
+          </footer>
         </section>
       </div>
     </div>

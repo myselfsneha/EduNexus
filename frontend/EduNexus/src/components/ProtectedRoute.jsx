@@ -1,113 +1,121 @@
 
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import {
+  ShieldAlert,
+  LockKeyhole,
+  ArrowRight,
+  Building2,
+  LayoutDashboard,
+} from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
 function AccessDenied({ requiredRole, darkMode }) {
+  const navigate = useNavigate();
+
+  const theme = {
+    heading: darkMode ? "text-slate-100" : "text-slate-900",
+    muted: darkMode ? "text-slate-400" : "text-slate-500",
+    panel: darkMode
+      ? "border-slate-800 bg-slate-900"
+      : "border-slate-200 bg-white",
+    soft: darkMode
+      ? "border-slate-700 bg-slate-800/70"
+      : "border-slate-200 bg-slate-50",
+  };
+
+  const roleLabel = requiredRole
+    ? requiredRole.charAt(0).toUpperCase() + requiredRole.slice(1)
+    : null;
+
   return (
     <main
       className={`relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12 ${
         darkMode
-          ? "bg-[#080d1b] text-white"
+          ? "bg-slate-950 text-white"
           : "bg-slate-50 text-slate-900"
       }`}
       aria-labelledby="access-denied-title"
     >
-      {/* Background decoration */}
+      {/* Subtle background decoration */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-violet-500/15 blur-3xl"
+        className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-indigo-500/[0.07] blur-3xl"
       />
+
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-cyan-500/15 blur-3xl"
+        className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-teal-500/[0.06] blur-3xl"
       />
 
       <section
-        className={`relative w-full max-w-md rounded-[2rem] border p-8 text-center shadow-2xl sm:p-10 ${
-          darkMode
-            ? "border-white/10 bg-[#111a2e]/90 shadow-violet-950/20"
-            : "border-slate-200 bg-white shadow-slate-200/60"
-        }`}
+        className={`relative w-full max-w-md rounded-2xl border p-7 shadow-xl sm:p-9 ${theme.panel}`}
       >
-        <div className="mx-auto mb-7 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 text-xl font-black text-white shadow-lg shadow-violet-500/20">
-          EN
+        {/* Brand */}
+        <div className="mb-9 flex items-center justify-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
+            <Building2 size={21} strokeWidth={2.2} />
+          </div>
+
+          <div>
+            <p className={`text-lg font-bold tracking-tight ${theme.heading}`}>
+              EduNexus
+            </p>
+            <p className={`text-[10px] font-medium uppercase tracking-[0.15em] ${theme.muted}`}>
+              Campus ecosystem
+            </p>
+          </div>
         </div>
 
-        <div
-          className={`mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl border ${
-            darkMode
-              ? "border-rose-400/20 bg-rose-400/10"
-              : "border-rose-200 bg-rose-50"
-          }`}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            className="h-10 w-10 text-rose-500"
-            aria-hidden="true"
-          >
-            <rect x="5" y="10" width="14" height="11" rx="2.5" />
-            <path
-              d="M8 10V7a4 4 0 0 1 8 0v3"
-              strokeLinecap="round"
-            />
-            <path d="M12 14v3" strokeLinecap="round" />
-          </svg>
+        {/* Access icon */}
+        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-2xl border border-rose-500/15 bg-rose-500/10 text-rose-500">
+          <ShieldAlert size={36} strokeWidth={1.6} />
         </div>
 
-        <p className="text-xs font-bold uppercase tracking-[0.25em] text-violet-400">
-          Restricted Access
-        </p>
+        <div className="text-center">
+          <span className="inline-flex items-center gap-2 rounded-full bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-rose-500">
+            <LockKeyhole size={12} />
+            Restricted access
+          </span>
 
-        <h1
-          id="access-denied-title"
-          className="mt-3 text-3xl font-black tracking-tight sm:text-4xl"
-        >
-          Access Denied
-        </h1>
-
-        <p
-          className={`mx-auto mt-4 max-w-sm text-sm leading-7 ${
-            darkMode ? "text-slate-400" : "text-slate-500"
-          }`}
-        >
-          Your account does not have permission to access this area.
-          You can return to your dashboard without signing out.
-        </p>
-
-        {requiredRole && (
-          <div
-            className={`mx-auto mt-5 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold ${
-              darkMode
-                ? "border-white/10 bg-white/5 text-slate-300"
-                : "border-slate-200 bg-slate-50 text-slate-600"
-            }`}
+          <h1
+            id="access-denied-title"
+            className={`mt-4 text-3xl font-bold tracking-tight ${theme.heading}`}
           >
-            <span className="h-2 w-2 rounded-full bg-violet-500" />
-            Required role:
-            <span className="capitalize text-violet-400">
-              {requiredRole}
+            Access denied
+          </h1>
+
+          <p className={`mx-auto mt-3 max-w-sm text-sm leading-6 ${theme.muted}`}>
+            Your account does not have permission to access this area.
+            You can return to your dashboard without signing out.
+          </p>
+        </div>
+
+        {/* Required role */}
+        {roleLabel && (
+          <div className={`mt-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${theme.soft}`}>
+            <span className={`text-xs font-medium ${theme.muted}`}>
+              Required permission
+            </span>
+
+            <span className="rounded-lg bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-500">
+              {roleLabel}
             </span>
           </div>
         )}
 
-        <a
-          href="/"
-          className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-violet-500/20 transition duration-200 hover:-translate-y-0.5 hover:shadow-violet-500/30 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2"
+        {/* Dashboard navigation */}
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
         >
+          <LayoutDashboard size={17} />
           Return to Dashboard
-          <span aria-hidden="true">→</span>
-        </a>
+          <ArrowRight size={16} />
+        </button>
 
-        <p
-          className={`mt-7 text-[10px] font-semibold tracking-[0.2em] ${
-            darkMode ? "text-slate-600" : "text-slate-400"
-          }`}
-        >
-          EDUNEXUS · YOUR LEARNING ECOSYSTEM
+        <p className={`mt-7 text-center text-[10px] font-medium tracking-[0.15em] ${theme.muted}`}>
+          EDUNEXUS · ACADEMIC CONTINUITY
         </p>
       </section>
     </main>
