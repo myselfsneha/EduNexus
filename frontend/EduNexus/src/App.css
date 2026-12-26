@@ -1,1 +1,58 @@
-/* Empty */
+
+/*
+ * EduNexus
+ * Application-level styles.
+ *
+ * Global design tokens, typography, theme variables,
+ * component utilities and base styles are managed in index.css.
+ */
+
+#root {
+  min-height: 100vh;
+  width: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  text-decoration: none;
+}
+
+img,
+svg {
+  flex-shrink: 0;
+}
+
+::selection {
+  background: rgb(79 70 229 / 18%);
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

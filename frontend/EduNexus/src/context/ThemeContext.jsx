@@ -8,38 +8,37 @@ import {
 } from "react";
 
 const ThemeContext = createContext(null);
+
 const STORAGE_KEY = "edunexus-theme";
 
 function getInitialTheme() {
-  try {
-    const savedTheme = localStorage.getItem(STORAGE_KEY);
-
-    if (savedTheme === "dark" || savedTheme === "light") {
-      return savedTheme === "dark";
-    }
-  } catch {
-    // Fall back to the light theme if browser storage is unavailable.
+  if (typeof window === "undefined") {
+    return false;
   }
 
-  return false;
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === "dark";
+  } catch {
+    return false;
+  }
 }
 
 export function ThemeProvider({ children }) {
   const [darkMode, setDarkMode] = useState(getInitialTheme);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", darkMode);
-    document.documentElement.style.colorScheme = darkMode
-      ? "dark"
-      : "light";
+    const root = document.documentElement;
+
+    root.classList.toggle("dark", darkMode);
+    root.style.colorScheme = darkMode ? "dark" : "light";
 
     try {
-      localStorage.setItem(
+      window.localStorage.setItem(
         STORAGE_KEY,
         darkMode ? "dark" : "light"
       );
     } catch {
-      // The theme still works for the current session.
+      // Theme remains functional for the current session.
     }
   }, [darkMode]);
 
@@ -47,8 +46,13 @@ export function ThemeProvider({ children }) {
     setDarkMode((current) => !current);
   }, []);
 
+  const value = {
+    darkMode,
+    toggleTheme,
+  };
+
   return (
-    <ThemeContext.Provider value={{ darkMode, toggleTheme }}>
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );
@@ -57,8 +61,10 @@ export function ThemeProvider({ children }) {
 export function useTheme() {
   const context = useContext(ThemeContext);
 
-  if (!context) {
-    throw new Error("useTheme must be used inside ThemeProvider");
+  if (context === null) {
+    throw new Error(
+      "useTheme must be used inside ThemeProvider"
+    );
   }
 
   return context;

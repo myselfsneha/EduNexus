@@ -16,21 +16,18 @@ const API = axios.create({
   },
 });
 
+// Attach the authentication token to every request.
 API.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
 
     if (token) {
+      config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
     }
 
     return config;
   },
-  (error) => Promise.reject(error)
-);
-
-API.interceptors.response.use(
-  (response) => response,
   (error) => Promise.reject(error)
 );
 

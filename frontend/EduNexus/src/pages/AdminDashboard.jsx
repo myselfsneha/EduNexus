@@ -1,1086 +1,1245 @@
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import API from "../api";
-
-import AddStudent from "./AddStudent";
-import StudentList from "./StudentList";
-
-import StudentChart from "../components/StudentChart";
-import ThemeToggle from "../components/ThemeToggle";
-
-import { useTheme } from "../context/ThemeContext";
 
 import {
-  FaUsers,
-  FaGraduationCap,
-  FaUserShield,
-  FaChartLine,
-  FaSignOutAlt,
-  FaTasks,
-  FaCalendarAlt,
-  FaMoneyBillWave,
-  FaBookOpen,
-  FaArrowRight,
-  FaPlus,
-  FaCheckCircle,
-  FaCircle,
-  FaTrash,
-  FaClock,
-  FaBolt,
-  FaSearch,
-  FaBars,
-  FaTimes,
-} from "react-icons/fa";
+  Users,
+  GraduationCap,
+  CalendarCheck,
+  Wallet,
+  BookOpen,
+  ArrowUpRight,
+  Plus,
+  CheckCircle2,
+  Circle,
+  Trash2,
+  Clock3,
+  Zap,
+  ClipboardList,
+  Building2,
+  Sparkles,
+  ArrowRight,
+  RefreshCw,
+  Activity,
+  IndianRupee,
+  AlertCircle,
+  CalendarDays,
+} from "lucide-react";
+
+import API from "../api";
+import AddStudent from "./AddStudent";
+import StudentList from "./StudentList";
+import StudentChart from "../components/StudentChart";
+import Sidebar from "../components/Sidebar";
+
+const TASK_STORAGE_KEY = "adminTasks";
+
+function readSavedTasks() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(TASK_STORAGE_KEY) || "[]"
+    );
+
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);
+}
+
+function formatDate(value) {
+  if (!value) return "Date unavailable";
+
+  const parts = String(value).slice(0, 10).split("-");
+
+  if (parts.length !== 3) return String(value);
+
+  const [year, month, day] = parts;
+  return `${day}/${month}/${year}`;
+}
+
+function getDateValue(value) {
+  if (!value) return 0;
+
+  const timestamp = new Date(value).getTime();
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+function getStudentName(students, studentId) {
+  const student = students.find(
+    (item) => String(item.id) === String(studentId)
+  );
+
+  return student?.name || `Student #${studentId ?? "—"}`;
+}
 
 function AdminDashboard() {
-  const { darkMode } = useTheme();
   const navigate = useNavigate();
 
-  const [studentCount, setStudentCount] = useState(0);
   const [students, setStudents] = useState([]);
+  const [attendance, setAttendance] = useState([]);
+  const [fees, setFees] = useState([]);
+  const [courses, setCourses] = useState([]);
+
   const [editingStudent, setEditingStudent] = useState(null);
 
-  const [attendanceCount, setAttendanceCount] = useState(0);
-  const [feeCount, setFeeCount] = useState(0);
-  const [courseCount, setCourseCount] = useState(0);
-
-  const [tasks, setTasks] = useState([]);
+  const [tasks, setTasks] = useState(readSavedTasks);
   const [newTask, setNewTask] = useState("");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  useEffect(() => {
-    fetchStudents();
-    fetchDashboardData();
+  const [studentsLoading, setStudentsLoading] = useState(true);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+
+  const [studentsError, setStudentsError] = useState(false);
+  const [dashboardError, setDashboardError] = useState(false);
+
+  // --------------------------------------------------
+  // DATA FETCHING
+  // --------------------------------------------------
+
+  const fetchStudents = useCallback(async () => {
+    setStudentsLoading(true);
+    setStudentsError(false);
 
     try {
-      const savedTasks = JSON.parse(
-        localStorage.getItem("adminTasks") || "[]"
-      );
+      const response = await API.get("/students");
 
-      setTasks(Array.isArray(savedTasks) ? savedTasks : []);
-    } catch {
-      setTasks([]);
+      setStudents(
+        Array.isArray(response.data?.data)
+          ? response.data.data
+          : []
+      );
+    } catch (error) {
+      console.error("Unable to fetch students:", error);
+      setStudentsError(true);
+    } finally {
+      setStudentsLoading(false);
     }
   }, []);
 
-  const fetchStudents = async () => {
-    try {
-      const res = await API.get("/students");
-      const studentData = res.data?.data || [];
+  const fetchDashboardData = useCallback(async () => {
+    setDashboardLoading(true);
+    setDashboardError(false);
 
-      setStudents(studentData);
-      setStudentCount(studentData.length);
-    } catch (error) {
-      console.error("Unable to fetch students:", error);
-    }
-  };
-
-  const fetchDashboardData = async () => {
     try {
-      const [attendanceRes, feeRes, courseRes] = await Promise.all([
+      const [
+        attendanceResponse,
+        feeResponse,
+        courseResponse,
+      ] = await Promise.all([
         API.get("/attendance"),
         API.get("/fees"),
         API.get("/courses"),
       ]);
 
-      setAttendanceCount(attendanceRes.data?.data?.length || 0);
-      setFeeCount(feeRes.data?.data?.length || 0);
-      setCourseCount(courseRes.data?.data?.length || 0);
+      setAttendance(
+        Array.isArray(attendanceResponse.data?.data)
+          ? attendanceResponse.data.data
+          : []
+      );
+
+      setFees(
+        Array.isArray(feeResponse.data?.data)
+          ? feeResponse.data.data
+          : []
+      );
+
+      setCourses(
+        Array.isArray(courseResponse.data?.data)
+          ? courseResponse.data.data
+          : []
+      );
     } catch (error) {
       console.error("Unable to fetch dashboard data:", error);
+      setDashboardError(true);
+    } finally {
+      setDashboardLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchStudents();
+    fetchDashboardData();
+  }, [fetchStudents, fetchDashboardData]);
+
+  const handleRefresh = () => {
+    fetchStudents();
+    fetchDashboardData();
   };
 
-  const handleLogout = () => {
-    localStorage.clear();
-    window.location.href = "/";
-  };
+  // --------------------------------------------------
+  // TASK MANAGEMENT
+  // --------------------------------------------------
 
-  const saveTasks = (updatedTasks) => {
+  const saveTasks = useCallback((updatedTasks) => {
     setTasks(updatedTasks);
-    localStorage.setItem("adminTasks", JSON.stringify(updatedTasks));
-  };
+
+    try {
+      localStorage.setItem(
+        TASK_STORAGE_KEY,
+        JSON.stringify(updatedTasks)
+      );
+    } catch (error) {
+      console.error("Unable to save admin tasks:", error);
+    }
+  }, []);
 
   const addTask = () => {
-    const trimmedTask = newTask.trim();
+    const text = newTask.trim();
+    if (!text) return;
 
-    if (!trimmedTask) return;
+    const task = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      text,
+      completed: false,
+    };
 
-    const updatedTasks = [
-      ...tasks,
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        text: trimmedTask,
-        completed: false,
-      },
-    ];
-
-    saveTasks(updatedTasks);
+    saveTasks([...tasks, task]);
     setNewTask("");
   };
 
   const toggleTask = (id) => {
-    const updatedTasks = tasks.map((task) =>
-      task.id === id
-        ? { ...task, completed: !task.completed }
-        : task
+    saveTasks(
+      tasks.map((task) =>
+        task.id === id
+          ? { ...task, completed: !task.completed }
+          : task
+      )
     );
-
-    saveTasks(updatedTasks);
   };
 
   const deleteTask = (id) => {
     saveTasks(tasks.filter((task) => task.id !== id));
   };
 
-  const totalCourses = new Set(
-    students.map((student) => student.course).filter(Boolean)
-  ).size;
-
-  const courseCounts = {};
-
-  students.forEach((student) => {
-    const course = student.course || "Unknown";
-    courseCounts[course] = (courseCounts[course] || 0) + 1;
-  });
-
-  const topCourse =
-    Object.keys(courseCounts).length > 0
-      ? Object.keys(courseCounts).reduce((a, b) =>
-          courseCounts[a] > courseCounts[b] ? a : b
-        )
-      : "N/A";
-
-  const firstYearStudents = students.filter(
-    (student) => String(student.year) === "1"
+  const completedTasks = tasks.filter(
+    (task) => task.completed
   ).length;
 
-  const recentStudents = [...students].slice(-5).reverse();
-
-  const completedTasks = tasks.filter((task) => task.completed).length;
   const pendingTasks = tasks.length - completedTasks;
 
-  const surface = darkMode
-    ? "border border-white/[0.08] bg-[#101525]"
-    : "border border-slate-200/80 bg-white";
+  // --------------------------------------------------
+  // DASHBOARD METRICS
+  // --------------------------------------------------
 
-  const mutedText = darkMode ? "text-slate-400" : "text-slate-500";
-  const headingText = darkMode ? "text-white" : "text-slate-900";
+  const studentCount = students.length;
+  const courseCount = courses.length;
 
-  const subtleSurface = darkMode
-    ? "bg-white/[0.04] border-white/[0.07]"
-    : "bg-slate-50 border-slate-200";
+  const presentCount = attendance.filter(
+    (record) =>
+      String(record.status).toLowerCase() === "present"
+  ).length;
 
-  const navItems = [
-    {
-      label: "Overview",
-      icon: FaChartLine,
-      action: () => window.scrollTo({ top: 0, behavior: "smooth" }),
-      active: true,
-    },
-    {
-      label: "Attendance",
-      icon: FaCalendarAlt,
-      action: () => navigate("/attendance"),
-    },
-    {
-      label: "Fees & Payments",
-      icon: FaMoneyBillWave,
-      action: () => navigate("/fees"),
-    },
-    {
-      label: "Courses",
-      icon: FaBookOpen,
-      action: () => navigate("/courses"),
-    },
-    {
-      label: "Faculty",
-      icon: FaUsers,
-      action: () => navigate("/faculty"),
-    },
-    {
-      label: "Timetable",
-      icon: FaCalendarAlt,
-      action: () => navigate("/timetables"),
-    },
-    {
-      label: "Campus Impact",
-      icon: FaBolt,
-      action: () => navigate("/impact"),
-    },
-  ];
+  const absentCount = attendance.filter(
+    (record) =>
+      String(record.status).toLowerCase() === "absent"
+  ).length;
+
+  const attendanceRate =
+    attendance.length > 0
+      ? Math.round((presentCount / attendance.length) * 100)
+      : null;
+
+  const paidFees = fees.filter(
+    (fee) => String(fee.status).toLowerCase() === "paid"
+  );
+
+  const pendingFees = fees.filter(
+    (fee) => String(fee.status).toLowerCase() === "pending"
+  );
+
+  const totalCollected = paidFees.reduce(
+    (total, fee) => total + (Number(fee.amount) || 0),
+    0
+  );
+
+  const totalPending = pendingFees.reduce(
+    (total, fee) => total + (Number(fee.amount) || 0),
+    0
+  );
+
+  const firstYearStudents = useMemo(
+    () =>
+      students.filter((student) => {
+        const year = String(student.year || "")
+          .trim()
+          .toLowerCase();
+
+        return [
+          "1",
+          "1st",
+          "first",
+          "first year",
+          "1st year",
+        ].includes(year);
+      }).length,
+    [students]
+  );
+
+  const topCourse = useMemo(() => {
+    const counts = {};
+
+    students.forEach((student) => {
+      const course = student.course?.trim();
+
+      if (course) {
+        counts[course] = (counts[course] || 0) + 1;
+      }
+    });
+
+    return (
+      Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ||
+      "Not available"
+    );
+  }, [students]);
+
+  // --------------------------------------------------
+  // RECENT ACTIVITY
+  // --------------------------------------------------
+
+  const recentActivity = useMemo(() => {
+    const attendanceActivity = attendance.map((record, index) => ({
+      id: `attendance-${record.id ?? index}`,
+      title: "Attendance recorded",
+      description: `${getStudentName(students, record.student_id)} · ${
+        record.status || "Status unavailable"
+      }`,
+      date: record.date,
+      timestamp: getDateValue(record.date),
+      icon: CalendarCheck,
+      color: "text-indigo-600 dark:text-indigo-400",
+      iconBg: "bg-indigo-50 dark:bg-indigo-400/10",
+    }));
+
+    const feeActivity = fees.map((record, index) => ({
+      id: `fee-${record.id ?? index}`,
+      title: "Fee record updated",
+      description: `${getStudentName(students, record.student_id)} · ${
+        record.status || "Status unavailable"
+      } · ${formatCurrency(record.amount)}`,
+      date: record.payment_date,
+      timestamp: getDateValue(record.payment_date),
+      icon: Wallet,
+      color: "text-emerald-600 dark:text-emerald-400",
+      iconBg: "bg-emerald-50 dark:bg-emerald-400/10",
+    }));
+
+    return [...attendanceActivity, ...feeActivity]
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, 6);
+  }, [attendance, fees, students]);
+
+  // --------------------------------------------------
+  // DASHBOARD CARDS
+  // --------------------------------------------------
 
   const stats = [
     {
       label: "Total students",
       value: studentCount,
-      icon: FaUsers,
-      accent: "text-cyan-400",
-      iconBg: "bg-cyan-400/10",
       description: "Registered learners",
-      trend: "LIVE DATA",
+      icon: Users,
+      color: "text-indigo-600 dark:text-indigo-400",
+      iconBg: "bg-indigo-50 dark:bg-indigo-400/10",
     },
     {
       label: "Active courses",
-      value: totalCourses,
-      icon: FaGraduationCap,
-      accent: "text-violet-400",
-      iconBg: "bg-violet-400/10",
-      description: "Across student records",
-      trend: "COURSES",
+      value: courseCount,
+      description: "Available course records",
+      icon: GraduationCap,
+      color: "text-teal-600 dark:text-teal-400",
+      iconBg: "bg-teal-50 dark:bg-teal-400/10",
     },
     {
-      label: "First-year students",
-      value: firstYearStudents,
-      icon: FaUserShield,
-      accent: "text-emerald-400",
-      iconBg: "bg-emerald-400/10",
-      description: "Year 1 enrollment",
-      trend: "YEAR 01",
+      label: "Attendance rate",
+      value: attendanceRate === null ? "—" : `${attendanceRate}%`,
+      description:
+        attendance.length > 0
+          ? `${presentCount} present entries`
+          : "No attendance records yet",
+      icon: CalendarCheck,
+      color: "text-blue-600 dark:text-blue-400",
+      iconBg: "bg-blue-50 dark:bg-blue-400/10",
     },
     {
-      label: "Most popular course",
-      value: topCourse,
-      icon: FaChartLine,
-      accent: "text-amber-400",
-      iconBg: "bg-amber-400/10",
-      description: "By student enrollment",
-      trend: "TOP COURSE",
+      label: "Fee collection",
+      value: formatCurrency(totalCollected),
+      description: `${paidFees.length} paid records`,
+      icon: IndianRupee,
+      color: "text-emerald-600 dark:text-emerald-400",
+      iconBg: "bg-emerald-50 dark:bg-emerald-400/10",
+      compact: true,
     },
   ];
 
+  // Campus Impact Engine is deliberately excluded.
+  // Its only dashboard appearance is the Signature Capability section.
   const quickLinks = [
     {
       title: "Attendance",
-      description: "Monitor student attendance records",
-      icon: FaCalendarAlt,
-      accent: "text-cyan-400",
-      iconBg: "bg-cyan-400/10",
-      action: () => navigate("/attendance"),
-      count: attendanceCount,
+      description: "Monitor student attendance records.",
+      icon: CalendarCheck,
+      count: attendance.length,
       unit: "records",
+      path: "/attendance",
+      color: "text-indigo-600 dark:text-indigo-400",
+      iconBg: "bg-indigo-50 dark:bg-indigo-400/10",
     },
     {
       title: "Fees & payments",
-      description: "Access fee management records",
-      icon: FaMoneyBillWave,
-      accent: "text-emerald-400",
-      iconBg: "bg-emerald-400/10",
-      action: () => navigate("/fees"),
-      count: feeCount,
+      description: "Review collected and outstanding fees.",
+      icon: Wallet,
+      count: fees.length,
       unit: "records",
+      path: "/fees",
+      color: "text-emerald-600 dark:text-emerald-400",
+      iconBg: "bg-emerald-50 dark:bg-emerald-400/10",
     },
     {
       title: "Course catalog",
-      description: "Explore available course records",
-      icon: FaBookOpen,
-      accent: "text-violet-400",
-      iconBg: "bg-violet-400/10",
-      action: () => navigate("/courses"),
+      description: "Explore available academic courses.",
+      icon: BookOpen,
       count: courseCount,
-      unit: "records",
+      unit: "courses",
+      path: "/courses",
+      color: "text-violet-600 dark:text-violet-400",
+      iconBg: "bg-violet-50 dark:bg-violet-400/10",
     },
     {
       title: "Faculty management",
-      description: "Manage faculty profiles and departments",
-      icon: FaUsers,
-      accent: "text-cyan-400",
-      iconBg: "bg-cyan-400/10",
-      action: () => navigate("/faculty"),
+      description: "Manage faculty profiles and departments.",
+      icon: Users,
       count: "Open",
       unit: "directory",
+      path: "/faculty",
+      color: "text-sky-600 dark:text-sky-400",
+      iconBg: "bg-sky-50 dark:bg-sky-400/10",
     },
     {
       title: "Timetable management",
-      description: "Schedule classes and manage time slots",
-      icon: FaCalendarAlt,
-      accent: "text-emerald-400",
-      iconBg: "bg-emerald-400/10",
-      action: () => navigate("/timetables"),
+      description: "Review class schedules and time slots.",
+      icon: CalendarDays,
       count: "Open",
       unit: "schedule",
-    },
-    {
-      title: "Campus Impact Engine",
-      description: "Analyze faculty absence and timetable disruptions",
-      icon: FaBolt,
-      accent: "text-violet-400",
-      iconBg: "bg-violet-400/10",
-      action: () => navigate("/impact"),
-      count: "Open",
-      unit: "coordination",
+      path: "/timetables",
+      color: "text-orange-600 dark:text-orange-400",
+      iconBg: "bg-orange-50 dark:bg-orange-400/10",
     },
   ];
 
+  const healthItems = [
+    {
+      label: "Student records",
+      detail: studentsLoading
+        ? "Loading records..."
+        : `${studentCount} registered students`,
+      icon: Users,
+      value: studentsLoading ? "—" : "Available",
+      color: "text-indigo-600 dark:text-indigo-400",
+      iconBg: "bg-indigo-50 dark:bg-indigo-400/10",
+    },
+    {
+      label: "Attendance tracking",
+      detail:
+        attendance.length > 0
+          ? `${presentCount} present · ${absentCount} absent entries`
+          : "No attendance entries recorded",
+      icon: CalendarCheck,
+      value:
+        attendanceRate === null ? "No data" : `${attendanceRate}%`,
+      color: "text-blue-600 dark:text-blue-400",
+      iconBg: "bg-blue-50 dark:bg-blue-400/10",
+    },
+    {
+      label: "Fee management",
+      detail: `${pendingFees.length} pending payment records`,
+      icon: Wallet,
+      value: formatCurrency(totalPending),
+      color: "text-amber-600 dark:text-amber-400",
+      iconBg: "bg-amber-50 dark:bg-amber-400/10",
+    },
+    {
+      label: "Course catalog",
+      detail: `${courseCount} available course records`,
+      icon: BookOpen,
+      value: dashboardLoading ? "—" : "Available",
+      color: "text-teal-600 dark:text-teal-400",
+      iconBg: "bg-teal-50 dark:bg-teal-400/10",
+    },
+  ];
+
+  const scrollToSection = (id) => {
+    document.getElementById(id)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
+  // --------------------------------------------------
+  // RENDER
+  // --------------------------------------------------
+
   return (
-    <div
-      className={`min-h-screen transition-colors duration-300 ${
-        darkMode
-          ? "bg-[#080B16] text-white"
-          : "bg-[#f5f7fc] text-slate-900"
-      }`}
-    >
-      {/* Background atmosphere */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-48 left-1/3 h-96 w-96 rounded-full bg-violet-600/[0.08] blur-[120px]" />
-        <div className="absolute right-0 top-[30%] h-80 w-80 rounded-full bg-cyan-500/[0.05] blur-[120px]" />
-        <div
-          className={`absolute inset-0 ${
-            darkMode ? "opacity-[0.035]" : "opacity-[0.025]"
-          }`}
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(139,92,246,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(139,92,246,0.5) 1px, transparent 1px)",
-            backgroundSize: "42px 42px",
-            maskImage:
-              "linear-gradient(to bottom, black, transparent 75%)",
-          }}
-        />
-      </div>
+    <Sidebar role="admin">
+      <div className="min-h-screen bg-[var(--page)]">
+        <div className="mx-auto w-full max-w-[1600px] space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-9">
 
-      <div className="relative flex min-h-screen">
-        {/* Desktop sidebar */}
-        <aside
-          className={`hidden w-[258px] shrink-0 flex-col border-r px-5 py-6 md:flex ${
-            darkMode
-              ? "border-white/[0.08] bg-[#0b0f1c]/90"
-              : "border-slate-200 bg-white/90"
-          }`}
-        >
-          <button
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="mb-10 flex items-center gap-3 text-left"
-          >
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-cyan-400 text-xl font-black text-white shadow-lg shadow-violet-500/20">
-              E
-            </div>
-
+          {/* PAGE HEADER */}
+          <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div>
-              <p className={`text-lg font-extrabold tracking-tight ${headingText}`}>
-                EduNexus<span className="text-violet-400">.</span>
-              </p>
-              <p className={`text-[10px] font-semibold uppercase tracking-[0.23em] ${mutedText}`}>
-                Learning ecosystem
-              </p>
-            </div>
-          </button>
-
-          <div className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-            Workspace
-          </div>
-
-          <nav className="space-y-1.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <button
-                  key={item.label}
-                  onClick={item.action}
-                  className={`group flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium transition-all ${
-                    item.active
-                      ? "border border-violet-400/20 bg-gradient-to-r from-violet-500/15 to-cyan-400/[0.06] text-violet-500 dark:text-violet-300"
-                      : `${
-                          darkMode
-                            ? "text-slate-400 hover:bg-white/[0.05] hover:text-white"
-                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-                        }`
-                  }`}
-                >
-                  <Icon
-                    className={`text-base ${
-                      item.active ? "text-violet-400" : ""
-                    }`}
-                  />
-                  <span className="flex-1">{item.label}</span>
-                  {item.active && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]" />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="mb-3 mt-9 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-            Management
-          </div>
-
-          <button
-            onClick={() =>
-              document
-                .getElementById("student-management")
-                ?.scrollIntoView({ behavior: "smooth" })
-            }
-            className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
-              darkMode
-                ? "text-slate-400 hover:bg-white/[0.05] hover:text-white"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            <FaUsers />
-            Student directory
-          </button>
-
-          <button
-            onClick={() =>
-              document
-                .getElementById("admin-tasks")
-                ?.scrollIntoView({ behavior: "smooth" })
-            }
-            className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
-              darkMode
-                ? "text-slate-400 hover:bg-white/[0.05] hover:text-white"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            <FaTasks />
-            Quick tasks
-            {pendingTasks > 0 && (
-              <span className="ml-auto rounded-md bg-violet-500/15 px-2 py-0.5 text-xs text-violet-400">
-                {pendingTasks}
-              </span>
-            )}
-          </button>
-
-          <div className="mt-auto pt-8">
-            <div className="overflow-hidden rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/10 to-cyan-400/[0.04] p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <FaBolt className="text-sm text-cyan-400" />
-                <span className="text-xs font-bold">Your workspace</span>
-              </div>
-              <p className={`text-xs leading-5 ${mutedText}`}>
-                One place to manage learners, records and your academic
-                ecosystem.
-              </p>
-              <div className="mt-4 flex items-center gap-2">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-emerald-400">
-                  Workspace ready
+              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+                <Building2 size={14} />
+                <span>Administration</span>
+                <span>/</span>
+                <span className="font-semibold text-[var(--brand)]">
+                  Overview
                 </span>
               </div>
+
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
+                Admin overview
+              </h1>
+
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
+                Your central workspace for student records,
+                academic operations, and campus coordination.
+              </p>
             </div>
 
-            <div
-              className={`mt-5 border-t pt-5 ${
-                darkMode ? "border-white/[0.08]" : "border-slate-200"
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-500/10 font-bold text-violet-400">
-                  A
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className={`truncate text-sm font-semibold ${headingText}`}>
-                    Administrator
-                  </p>
-                  <p className={`text-xs ${mutedText}`}>Control center</p>
-                </div>
-                <div className="h-2 w-2 rounded-full bg-emerald-400" />
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        {/* Main application */}
-        <main className="min-w-0 flex-1">
-          {/* Top bar */}
-          <header
-            className={`sticky top-0 z-20 border-b backdrop-blur-xl ${
-              darkMode
-                ? "border-white/[0.08] bg-[#080B16]/85"
-                : "border-slate-200/80 bg-white/85"
-            }`}
-          >
-            <div className="flex h-[76px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-9">
-              <div className="flex min-w-0 items-center gap-3">
-                <button
-                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border md:hidden ${subtleSurface}`}
-                  aria-label="Toggle navigation"
-                >
-                  {mobileMenuOpen ? <FaTimes /> : <FaBars />}
-                </button>
-
-                <div className="min-w-0">
-                  <div className={`flex items-center gap-2 text-xs ${mutedText}`}>
-                    <span>EduNexus</span>
-                    <span>/</span>
-                    <span className="text-violet-400">Dashboard</span>
-                  </div>
-                  <h1 className={`truncate text-base font-bold sm:text-lg ${headingText}`}>
-                    Admin workspace
-                  </h1>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                <div
-                  className={`hidden items-center gap-2 rounded-xl border px-3 py-2 text-xs sm:flex ${subtleSurface} ${mutedText}`}
-                >
-                  <FaSearch className="text-[10px]" />
-                  <span>Management console</span>
-                </div>
-
-                <ThemeToggle />
-
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-2 rounded-xl border border-rose-400/20 bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-rose-400 transition hover:bg-rose-500/20 sm:px-4 sm:text-sm"
-                >
-                  <FaSignOutAlt />
-                  <span className="hidden sm:inline">Sign out</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile navigation */}
-            {mobileMenuOpen && (
-              <nav
-                className={`space-y-1 border-t px-4 py-3 md:hidden ${
-                  darkMode ? "border-white/[0.08]" : "border-slate-200"
-                }`}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={studentsLoading || dashboardLoading}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--text-secondary)] shadow-[var(--shadow-sm)] transition hover:border-[var(--brand)] hover:text-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {navItems.map((item) => {
-                  const Icon = item.icon;
+                <RefreshCw
+                  size={16}
+                  className={
+                    studentsLoading || dashboardLoading
+                      ? "animate-spin"
+                      : ""
+                  }
+                />
+                Refresh
+              </button>
 
-                  return (
-                    <button
-                      key={item.label}
-                      onClick={() => {
-                        item.action();
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm ${
-                        item.active
-                          ? "bg-violet-500/10 text-violet-400"
-                          : mutedText
-                      }`}
-                    >
-                      <Icon />
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </nav>
-            )}
+              <button
+                type="button"
+                onClick={() => scrollToSection("student-management")}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand)] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-hover)]"
+              >
+                <Plus size={17} />
+                Add student
+                <ArrowUpRight size={15} />
+              </button>
+            </div>
           </header>
 
-          <div className="mx-auto max-w-[1600px] space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-9">
-            {/* Welcome section */}
-            <section className="relative overflow-hidden rounded-3xl border border-violet-400/20 bg-[#101426] p-6 shadow-2xl shadow-violet-950/10 sm:p-8 lg:p-10">
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-violet-600/15 via-transparent to-cyan-500/10" />
-              <div className="pointer-events-none absolute -right-16 -top-28 h-72 w-72 rounded-full border border-violet-300/10" />
-              <div className="pointer-events-none absolute -right-4 -top-16 h-52 w-52 rounded-full border border-cyan-300/10" />
-              <div className="pointer-events-none absolute bottom-0 right-10 h-28 w-28 rounded-full bg-violet-500/10 blur-3xl" />
-
-              <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
-                <div className="max-w-2xl">
-                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/[0.07] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">
-                    <FaBolt />
-                    Your command center
-                  </div>
-
-                  <h2 className="text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
-                    Welcome back,
-                    <br className="hidden sm:block" />{" "}
-                    <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-cyan-300 bg-clip-text text-transparent">
-                      Administrator.
-                    </span>
-                  </h2>
-
-                  <p className="mt-4 max-w-xl text-sm leading-6 text-slate-400 sm:text-base">
-                    Your academic ecosystem, all in one place. Keep track of
-                    students, explore records, and keep the whole system
-                    moving.
-                  </p>
-                </div>
-
-                <button
-                  onClick={() =>
-                    document
-                      .getElementById("student-management")
-                      ?.scrollIntoView({ behavior: "smooth" })
-                  }
-                  className="inline-flex w-fit items-center gap-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-violet-900/30 transition hover:-translate-y-0.5 hover:shadow-violet-500/20"
-                >
-                  <FaUsers />
-                  Manage students
-                  <FaArrowRight className="text-xs" />
-                </button>
-              </div>
-
-              <div className="relative mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/[0.08] pt-5">
-                <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  Dashboard initialized
-                </div>
-                <div className="hidden h-4 w-px bg-white/10 sm:block" />
-                <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <FaUsers className="text-violet-400" />
-                  <span>{studentCount} students in your records</span>
-                </div>
-                <div className="hidden h-4 w-px bg-white/10 sm:block" />
-                <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <FaTasks className="text-cyan-400" />
-                  <span>{pendingTasks} tasks pending</span>
-                </div>
-              </div>
-            </section>
-
-            {/* Overview heading */}
-            <section>
-              <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em] text-violet-400">
-                    System overview
-                  </p>
-                  <h2 className={`text-xl font-bold sm:text-2xl ${headingText}`}>
-                    Your numbers, at a glance<span className="text-violet-400">.</span>
-                  </h2>
-                </div>
-
-                <div className={`flex items-center gap-2 text-xs ${mutedText}`}>
-                  <span className="h-2 w-2 rounded-full bg-cyan-400" />
-                  Data from your records
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {stats.map((stat, index) => {
-                  const Icon = stat.icon;
-
-                  return (
-                    <article
-                      key={stat.label}
-                      className={`group relative overflow-hidden rounded-2xl p-5 transition duration-300 hover:-translate-y-1 hover:border-violet-400/30 ${surface}`}
-                      style={{ animationDelay: `${index * 70}ms` }}
-                    >
-                      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-violet-500/[0.05] blur-2xl transition group-hover:bg-violet-500/10" />
-
-                      <div className="relative flex items-start justify-between gap-3">
-                        <div>
-                          <p className={`text-xs font-medium ${mutedText}`}>
-                            {stat.label}
-                          </p>
-                          <p
-                            className={`mt-3 break-words text-3xl font-black tracking-tight ${
-                              stat.label === "Most popular course"
-                                ? "text-xl sm:text-2xl"
-                                : headingText
-                            }`}
-                          >
-                            {stat.value}
-                          </p>
-                        </div>
-
-                        <div
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${stat.iconBg} ${stat.accent}`}
-                        >
-                          <Icon className="text-lg" />
-                        </div>
-                      </div>
-
-                      <div className="relative mt-5 flex items-center justify-between gap-2 border-t border-slate-500/10 pt-3">
-                        <span className={`text-[11px] ${mutedText}`}>
-                          {stat.description}
-                        </span>
-                        <span
-                          className={`whitespace-nowrap text-[9px] font-bold tracking-wider ${stat.accent}`}
-                        >
-                          {stat.trend}
-                        </span>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Quick navigation */}
-            <section>
-              <div className="mb-5">
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-400">
-                  Quick access
-                </p>
-                <h2 className={`text-xl font-bold sm:text-2xl ${headingText}`}>
-                  Jump back into work<span className="text-cyan-400">.</span>
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {quickLinks.map((link) => {
-                  const Icon = link.icon;
-
-                  return (
-                    <button
-                      key={link.title}
-                      onClick={link.action}
-                      className={`group flex items-center gap-4 rounded-2xl p-5 text-left transition duration-300 hover:-translate-y-1 hover:border-violet-400/30 ${surface}`}
-                    >
-                      <div
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${link.iconBg} ${link.accent}`}
-                      >
-                        <Icon className="text-xl" />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <h3 className={`font-bold ${headingText}`}>
-                          {link.title}
-                        </h3>
-                        <p className={`mt-1 text-xs leading-5 ${mutedText}`}>
-                          {link.description}
-                        </p>
-                        <p className={`mt-2 text-[11px] ${mutedText}`}>
-                          <span className={`font-bold ${link.accent}`}>
-                            {link.count}
-                          </span>{" "}
-                          {link.unit}
-                        </p>
-                      </div>
-
-                      <FaArrowRight
-                        className={`shrink-0 text-xs transition group-hover:translate-x-1 ${mutedText}`}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Student management */}
-            <section id="student-management" className="scroll-mt-28">
-              <div className="mb-5">
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em] text-violet-400">
-                  Learner management
-                </p>
-                <h2 className={`text-xl font-bold sm:text-2xl ${headingText}`}>
-                  The student hub<span className="text-violet-400">.</span>
-                </h2>
-                <p className={`mt-2 text-sm ${mutedText}`}>
-                  Add learners, manage existing records, and keep your
-                  directory organized.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.65fr)]">
-                <div className={`min-w-0 rounded-2xl p-5 sm:p-6 ${surface}`}>
-                  <div className="mb-5 flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-400">
-                      <FaPlus />
-                    </div>
-                    <div>
-                      <h3 className={`font-bold ${headingText}`}>
-                        {editingStudent ? "Edit student" : "Add a student"}
-                      </h3>
-                      <p className={`mt-1 text-xs ${mutedText}`}>
-                        {editingStudent
-                          ? "Update the selected learner's details."
-                          : "Add a new learner to your directory."}
-                      </p>
-                    </div>
-                  </div>
-
-                  <AddStudent
-                    editingStudent={editingStudent}
-                    setEditingStudent={setEditingStudent}
-                    fetchStudents={fetchStudents}
-                  />
-                </div>
-
-                <div className={`min-w-0 overflow-hidden rounded-2xl p-5 sm:p-6 ${surface}`}>
-                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-400">
-                        <FaUsers />
-                      </div>
-                      <div>
-                        <h3 className={`font-bold ${headingText}`}>
-                          Student directory
-                        </h3>
-                        <p className={`mt-1 text-xs ${mutedText}`}>
-                          Your current student records
-                        </p>
-                      </div>
-                    </div>
-
-                    <span className="rounded-lg border border-cyan-400/20 bg-cyan-400/[0.06] px-3 py-1.5 text-xs font-bold text-cyan-400">
-                      {studentCount} total
-                    </span>
-                  </div>
-
-                  <StudentList
-                    students={students}
-                    setEditingStudent={setEditingStudent}
-                    fetchStudents={fetchStudents}
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Analytics and tasks */}
-            <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-              <div className={`min-w-0 rounded-2xl p-5 sm:p-6 ${surface}`}>
-                <div className="mb-5">
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">
-                    Insights
-                  </p>
-                  <h2 className={`text-lg font-bold ${headingText}`}>
-                    Student analytics
-                  </h2>
-                  <p className={`mt-1 text-xs ${mutedText}`}>
-                    Explore the distribution of your student records.
-                  </p>
-                </div>
-
-                <StudentChart students={students} />
-              </div>
-
-              {/* Task manager */}
-              <div
-                id="admin-tasks"
-                className={`scroll-mt-28 rounded-2xl p-5 sm:p-6 ${surface}`}
-              >
-                <div className="mb-5 flex items-start justify-between gap-3">
-                  <div>
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-400">
-                      Personal productivity
-                    </p>
-                    <h2 className={`text-lg font-bold ${headingText}`}>
-                      Quick tasks
-                    </h2>
-                    <p className={`mt-1 text-xs ${mutedText}`}>
-                      Keep track of your next moves.
-                    </p>
-                  </div>
-
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-400">
-                    <FaTasks className="text-lg" />
-                  </div>
-                </div>
-
-                <div className="mb-5 flex gap-2">
-                  <input
-                    type="text"
-                    value={newTask}
-                    onChange={(event) => setNewTask(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") addTask();
-                    }}
-                    placeholder="What's the next move?"
-                    aria-label="New task"
-                    className={`min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/10 ${
-                      darkMode
-                        ? "border-white/10 bg-[#0b0f1c] text-white"
-                        : "border-slate-200 bg-slate-50 text-slate-900"
-                    }`}
-                  />
-
-                  <button
-                    onClick={addTask}
-                    className="flex shrink-0 items-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-violet-500"
-                  >
-                    <FaPlus className="text-xs" />
-                    <span className="hidden sm:inline">Add task</span>
-                    <span className="sm:hidden">Add</span>
-                  </button>
-                </div>
-
-                <div className="mb-4 flex flex-wrap gap-3">
-                  <span className={`rounded-lg px-3 py-2 text-xs ${subtleSurface} ${mutedText}`}>
-                    <span className="font-bold text-violet-400">{tasks.length}</span>{" "}
-                    total
-                  </span>
-                  <span className={`rounded-lg px-3 py-2 text-xs ${subtleSurface} ${mutedText}`}>
-                    <span className="font-bold text-cyan-400">{pendingTasks}</span>{" "}
-                    pending
-                  </span>
-                  <span className={`rounded-lg px-3 py-2 text-xs ${subtleSurface} ${mutedText}`}>
-                    <span className="font-bold text-emerald-400">{completedTasks}</span>{" "}
-                    done
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  {tasks.length === 0 ? (
-                    <div className={`flex flex-col items-center justify-center rounded-xl border border-dashed px-4 py-9 text-center ${subtleSurface}`}>
-                      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-violet-500/10 text-violet-400">
-                        <FaClock />
-                      </div>
-                      <p className={`text-sm font-semibold ${headingText}`}>
-                        A clean slate.
-                      </p>
-                      <p className={`mt-1 text-xs ${mutedText}`}>
-                        Add a task and make your next move.
-                      </p>
-                    </div>
-                  ) : (
-                    tasks.map((task) => (
-                      <div
-                        key={task.id}
-                        className={`group flex items-center gap-3 rounded-xl border p-3 transition ${
-                          darkMode
-                            ? "border-white/[0.06] bg-white/[0.025] hover:bg-white/[0.05]"
-                            : "border-slate-200 bg-slate-50 hover:bg-slate-100"
-                        }`}
-                      >
-                        <button
-                          onClick={() => toggleTask(task.id)}
-                          aria-label={
-                            task.completed
-                              ? "Mark task as incomplete"
-                              : "Mark task as complete"
-                          }
-                          className={`shrink-0 text-lg transition ${
-                            task.completed
-                              ? "text-emerald-400"
-                              : "text-slate-500 hover:text-violet-400"
-                          }`}
-                        >
-                          {task.completed ? <FaCheckCircle /> : <FaCircle className="text-sm" />}
-                        </button>
-
-                        <span
-                          className={`min-w-0 flex-1 break-words text-sm ${
-                            task.completed
-                              ? "text-slate-500 line-through"
-                              : headingText
-                          }`}
-                        >
-                          {task.text}
-                        </span>
-
-                        {task.completed && (
-                          <span className="hidden text-[9px] font-bold uppercase tracking-wider text-emerald-400 sm:inline">
-                            Done
-                          </span>
-                        )}
-
-                        <button
-                          onClick={() => deleteTask(task.id)}
-                          aria-label="Delete task"
-                          className="shrink-0 rounded-lg p-2 text-slate-500 opacity-100 transition hover:bg-rose-500/10 hover:text-rose-400 sm:opacity-0 sm:group-hover:opacity-100"
-                        >
-                          <FaTrash className="text-xs" />
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {/* Recent students */}
-            <section>
-              <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-400">
-                    Recently listed
-                  </p>
-                  <h2 className={`text-xl font-bold sm:text-2xl ${headingText}`}>
-                    Student activity<span className="text-cyan-400">.</span>
-                  </h2>
-                </div>
-
-                <button
-                  onClick={() =>
-                    document
-                      .getElementById("student-management")
-                      ?.scrollIntoView({ behavior: "smooth" })
-                  }
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-violet-400 transition hover:text-cyan-400"
-                >
-                  Open directory
-                  <FaArrowRight />
-                </button>
-              </div>
-
-              <div className={`overflow-hidden rounded-2xl ${surface}`}>
-                {recentStudents.length === 0 ? (
-                  <div className={`px-5 py-10 text-center text-sm ${mutedText}`}>
-                    No student records to display yet. Add a student to get
-                    started.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-500/10">
-                    {recentStudents.map((student, index) => {
-                      const studentName =
-                        student.name ||
-                        student.fullName ||
-                        student.email ||
-                        "Student";
-
-                      return (
-                        <div
-                          key={student._id || student.id || student.email || index}
-                          className={`flex items-center gap-3 px-4 py-4 transition sm:px-5 ${
-                            darkMode
-                              ? "hover:bg-white/[0.025]"
-                              : "hover:bg-slate-50"
-                          }`}
-                        >
-                          <div
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
-                              index % 3 === 0
-                                ? "bg-violet-500/10 text-violet-400"
-                                : index % 3 === 1
-                                  ? "bg-cyan-400/10 text-cyan-400"
-                                  : "bg-emerald-400/10 text-emerald-400"
-                            }`}
-                          >
-                            {String(studentName).charAt(0).toUpperCase()}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <p className={`truncate text-sm font-semibold ${headingText}`}>
-                              {studentName}
-                            </p>
-                            <p className={`mt-1 truncate text-xs ${mutedText}`}>
-                              {student.course || "Course not specified"}
-                              {student.year ? ` · Year ${student.year}` : ""}
-                            </p>
-                          </div>
-
-                          <span className="hidden items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[0.06] px-3 py-1.5 text-[10px] font-semibold text-emerald-400 sm:inline-flex">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                            In directory
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </section>
-
-            {/* Footer */}
-            <footer
-              className={`flex flex-col gap-3 border-t py-6 text-xs sm:flex-row sm:items-center sm:justify-between ${
-                darkMode
-                  ? "border-white/[0.08] text-slate-500"
-                  : "border-slate-200 text-slate-500"
-              }`}
+          {/* ERROR NOTICE */}
+          {(studentsError || dashboardError) && (
+            <div
+              role="alert"
+              className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300 sm:flex-row sm:items-center sm:justify-between"
             >
               <p>
-                <span className={`font-bold ${headingText}`}>EduNexus</span>
-                <span className="mx-2">/</span>
-                Built for better learning management.
+                Some dashboard information could not be loaded.
+                Other available sections remain accessible.
               </p>
 
-              <div className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Admin workspace
-                <span className="mx-1 text-slate-600">·</span>
-                <span className="font-mono">EDU // CONTROL</span>
+              <button
+                type="button"
+                onClick={handleRefresh}
+                className="inline-flex shrink-0 items-center gap-2 font-semibold hover:underline"
+              >
+                <RefreshCw size={14} />
+                Try again
+              </button>
+            </div>
+          )}
+
+          {/* WELCOME PANEL — NO IMPACT ENGINE LINK HERE */}
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)] sm:p-8">
+            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+              <div className="max-w-2xl">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1.5 text-[11px] font-semibold text-[var(--brand)]">
+                  <Sparkles size={14} />
+                  Campus coordination workspace
+                </div>
+
+                <h2 className="text-2xl font-bold leading-tight tracking-tight text-[var(--text)] sm:text-3xl">
+                  Your campus,{" "}
+                  <span className="text-[var(--brand)]">
+                    in sync.
+                  </span>
+                </h2>
+
+                <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
+                  Keep student information, academic records,
+                  schedules, and campus coordination connected
+                  in one place.
+                </p>
               </div>
-            </footer>
-          </div>
-        </main>
+
+              <div className="grid grid-cols-2 gap-3 sm:min-w-[280px]">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-4">
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Students
+                  </p>
+                  <p className="mt-2 text-2xl font-bold text-[var(--text)]">
+                    {studentsLoading ? "—" : studentCount}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-4">
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Pending tasks
+                  </p>
+                  <p className="mt-2 text-2xl font-bold text-[var(--text)]">
+                    {pendingTasks}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                Administration workspace
+              </span>
+
+              <span className="inline-flex items-center gap-2">
+                <Users size={14} />
+                {studentsLoading ? "Loading" : studentCount} student records
+              </span>
+
+              <span className="inline-flex items-center gap-2">
+                <ClipboardList size={14} />
+                {pendingTasks} tasks awaiting completion
+              </span>
+            </div>
+          </section>
+
+          {/* INSTITUTIONAL OVERVIEW */}
+          <section>
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
+                  At a glance
+                </p>
+
+                <h2 className="text-xl font-bold text-[var(--text)]">
+                  Institutional overview
+                </h2>
+              </div>
+
+              <span className="text-xs text-[var(--text-muted)]">
+                Based on available records
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {stats.map((stat) => {
+                const Icon = stat.icon;
+
+                const loading =
+                  stat.label === "Total students"
+                    ? studentsLoading
+                    : dashboardLoading;
+
+                return (
+                  <article
+                    key={stat.label}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-[var(--shadow-md)] dark:hover:border-indigo-400/30"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[var(--text-muted)]">
+                          {stat.label}
+                        </p>
+
+                        <p
+                          className={`mt-3 break-words font-bold tracking-tight text-[var(--text)] ${
+                            stat.compact
+                              ? "text-xl sm:text-2xl"
+                              : "text-3xl"
+                          }`}
+                        >
+                          {loading ? "—" : stat.value}
+                        </p>
+                      </div>
+
+                      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${stat.iconBg} ${stat.color}`}>
+                        <Icon size={20} />
+                      </div>
+                    </div>
+
+                    <div className="mt-5 border-t border-[var(--border)] pt-3">
+                      <p className="text-xs text-[var(--text-muted)]">
+                        {stat.description}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* CAMPUS HEALTH */}
+          <section>
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
+                  Operational visibility
+                </p>
+
+                <h2 className="text-xl font-bold text-[var(--text)]">
+                  Campus health
+                </h2>
+
+                <p className="mt-1 text-sm text-[var(--text-muted)]">
+                  A quick view of the records currently available across EduNexus.
+                </p>
+              </div>
+
+              <span className="inline-flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                <Activity size={14} />
+                Live from connected modules
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {healthItems.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <article
+                    key={item.label}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)]"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${item.iconBg} ${item.color}`}>
+                        <Icon size={19} />
+                      </div>
+
+                      <span className={`max-w-[55%] truncate text-right text-sm font-bold ${item.color}`}>
+                        {item.value}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-4 text-sm font-semibold text-[var(--text)]">
+                      {item.label}
+                    </h3>
+
+                    <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+                      {item.detail}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+
+            {totalPending > 0 && (
+              <div className="mt-3 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-400/20 dark:bg-amber-400/10 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                  <AlertCircle size={17} />
+                  <p className="text-sm font-medium">
+                    Outstanding fee records need review.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigate("/fees")}
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300"
+                >
+                  Review fees
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            )}
+          </section>
+
+          {/* THE ONLY CAMPUS IMPACT ENGINE SECTION */}
+          <section className="overflow-hidden rounded-2xl border border-teal-200 bg-[var(--surface)] shadow-[var(--shadow-sm)] dark:border-teal-400/20">
+            <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-start gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300">
+                  <Zap size={23} />
+                </div>
+
+                <div>
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                      Signature capability
+                    </p>
+
+                    <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-teal-700 dark:bg-teal-400/10 dark:text-teal-300">
+                      Campus intelligence
+                    </span>
+                  </div>
+
+                  <h2 className="text-lg font-bold text-[var(--text)]">
+                    Campus Impact Engine
+                  </h2>
+
+                  <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
+                    Coordinate faculty absence, identify affected classes,
+                    and manage timetable disruptions from one workspace.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate("/impact")}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-700"
+              >
+                Open Impact Engine
+                <ArrowUpRight size={16} />
+              </button>
+            </div>
+          </section>
+
+          {/* RECENT ACTIVITY AND ACADEMIC SCHEDULE */}
+          <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.25fr_0.75fr]">
+            <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
+                    What's happening
+                  </p>
+
+                  <h2 className="text-lg font-bold text-[var(--text)]">
+                    Recent campus activity
+                  </h2>
+
+                  <p className="mt-1 text-xs text-[var(--text-muted)]">
+                    Latest attendance and fee records.
+                  </p>
+                </div>
+
+                <span className="rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]">
+                  {recentActivity.length} activities
+                </span>
+              </div>
+
+              {dashboardLoading ? (
+                <div className="flex min-h-[220px] items-center justify-center">
+                  <RefreshCw
+                    size={22}
+                    className="animate-spin text-[var(--brand)]"
+                  />
+                </div>
+              ) : recentActivity.length === 0 ? (
+                <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] px-5 text-center">
+                  <Activity size={25} className="text-[var(--text-muted)]" />
+
+                  <p className="mt-3 text-sm font-semibold text-[var(--text)]">
+                    No activity recorded yet
+                  </p>
+
+                  <p className="mt-1 max-w-sm text-xs leading-5 text-[var(--text-muted)]">
+                    Attendance and fee updates will appear here as records are added.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {recentActivity.map((item) => {
+                    const Icon = item.icon;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-start gap-3 rounded-xl px-3 py-3 transition hover:bg-[var(--surface-muted)]"
+                      >
+                        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.iconBg} ${item.color}`}>
+                          <Icon size={18} />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-[var(--text)]">
+                            {item.title}
+                          </p>
+
+                          <p className="mt-1 break-words text-xs text-[var(--text-muted)]">
+                            {item.description}
+                          </p>
+                        </div>
+
+                        <span className="shrink-0 pt-1 text-[10px] text-[var(--text-muted)]">
+                          {formatDate(item.date)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+              <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-400/10 dark:text-orange-400">
+                <CalendarDays size={20} />
+              </div>
+
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
+                Academic planning
+              </p>
+
+              <h2 className="text-lg font-bold text-[var(--text)]">
+                Academic schedule
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
+                Access timetable management to review class schedules,
+                time slots, and academic coordination.
+              </p>
+
+              <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-4">
+                <p className="text-xs font-semibold text-[var(--text)]">
+                  Schedule overview
+                </p>
+
+                <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+                  Academic event summaries will appear here when a calendar
+                  or events feed is connected.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate("/timetables")}
+                className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--brand)] transition hover:gap-3"
+              >
+                Open timetable
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          </section>
+
+          {/* ACADEMIC OPERATIONS */}
+          <section>
+            <div className="mb-5">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
+                Navigation
+              </p>
+
+              <h2 className="text-xl font-bold text-[var(--text)]">
+                Academic operations
+              </h2>
+
+              <p className="mt-1 text-sm text-[var(--text-muted)]">
+                Go directly to the tools used to manage your institution.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {quickLinks.map((link) => {
+                const Icon = link.icon;
+
+                const countValue =
+                  dashboardLoading && typeof link.count === "number"
+                    ? "—"
+                    : link.count;
+
+                return (
+                  <button
+                    key={link.title}
+                    type="button"
+                    onClick={() => navigate(link.path)}
+                    className="group flex min-w-0 items-start gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-left shadow-[var(--shadow-sm)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-[var(--shadow-md)] dark:hover:border-indigo-400/30"
+                  >
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${link.iconBg} ${link.color}`}>
+                      <Icon size={20} />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-semibold text-[var(--text)]">
+                        {link.title}
+                      </h3>
+
+                      <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+                        {link.description}
+                      </p>
+
+                      <p className="mt-3 text-xs text-[var(--text-muted)]">
+                        <span className={`font-semibold ${link.color}`}>
+                          {countValue}
+                        </span>{" "}
+                        {link.unit}
+                      </p>
+                    </div>
+
+                    <ArrowUpRight
+                      size={17}
+                      className="shrink-0 text-[var(--text-muted)] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--brand)]"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* STUDENT MANAGEMENT */}
+          <section
+            id="student-management"
+            className="scroll-mt-24"
+          >
+            <div className="mb-5">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
+                Learner records
+              </p>
+
+              <h2 className="text-xl font-bold text-[var(--text)]">
+                Student management
+              </h2>
+
+              <p className="mt-1 text-sm text-[var(--text-muted)]">
+                Create student records and maintain your student directory.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(290px,0.8fr)_minmax(0,1.7fr)]">
+              <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+                <div className="mb-5 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-400/10 dark:text-indigo-400">
+                    <Plus size={19} />
+                  </div>
+
+                  <div>
+                    <h3 className="font-semibold text-[var(--text)]">
+                      {editingStudent ? "Edit student" : "Add a student"}
+                    </h3>
+
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      {editingStudent
+                        ? "Update the selected student's information."
+                        : "Register a new student record."}
+                    </p>
+                  </div>
+                </div>
+
+                <AddStudent
+                  editingStudent={editingStudent}
+                  setEditingStudent={setEditingStudent}
+                  fetchStudents={fetchStudents}
+                />
+              </div>
+
+              <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-400/10 dark:text-teal-400">
+                      <Users size={19} />
+                    </div>
+
+                    <div>
+                      <h3 className="font-semibold text-[var(--text)]">
+                        Student directory
+                      </h3>
+
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                        Browse and manage registered learners.
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+                    {studentsLoading
+                      ? "Loading..."
+                      : `${studentCount} students`}
+                  </span>
+                </div>
+
+                <StudentList
+                  students={students}
+                  setEditingStudent={setEditingStudent}
+                  fetchStudents={fetchStudents}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* STUDENT ANALYTICS — HEADING IS OWNED BY StudentChart */}
+          <section className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+            {studentsLoading ? (
+              <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
+                <RefreshCw
+                  size={23}
+                  className="animate-spin text-[var(--brand)]"
+                />
+
+                <p className="mt-3 text-sm text-[var(--text-muted)]">
+                  Loading student analytics...
+                </p>
+              </div>
+            ) : (
+              <StudentChart students={students} />
+            )}
+          </section>
+
+          {/* QUICK TASKS */}
+          <section
+            id="admin-tasks"
+            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6"
+          >
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
+                  Personal productivity
+                </p>
+
+                <h2 className="text-lg font-bold text-[var(--text)]">
+                  Quick tasks
+                </h2>
+
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Keep track of your administrative to-dos.
+                </p>
+              </div>
+
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-400/10 dark:text-indigo-400">
+                <ClipboardList size={19} />
+              </div>
+            </div>
+
+            <form
+              className="mb-5 flex gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                addTask();
+              }}
+            >
+              <input
+                type="text"
+                value={newTask}
+                onChange={(event) => setNewTask(event.target.value)}
+                placeholder="Add a task to your list..."
+                aria-label="New task"
+                className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/10"
+              />
+
+              <button
+                type="submit"
+                disabled={!newTask.trim()}
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[var(--brand)] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Plus size={16} />
+                <span className="hidden sm:inline">Add task</span>
+                <span className="sm:hidden">Add</span>
+              </button>
+            </form>
+
+            <div className="mb-4 flex flex-wrap gap-2">
+              <span className="rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--text-muted)]">
+                <strong className="text-[var(--text)]">
+                  {tasks.length}
+                </strong>{" "}
+                total
+              </span>
+
+              <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                <strong>{pendingTasks}</strong> pending
+              </span>
+
+              <span className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                <strong>{completedTasks}</strong> completed
+              </span>
+            </div>
+
+            <div className="max-h-[360px] space-y-2 overflow-y-auto">
+              {tasks.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] px-4 py-10 text-center">
+                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--text-muted)]">
+                    <Clock3 size={20} />
+                  </div>
+
+                  <p className="text-sm font-semibold text-[var(--text)]">
+                    Nothing on your list yet
+                  </p>
+
+                  <p className="mt-1 text-xs text-[var(--text-muted)]">
+                    Add a task to keep your next steps organized.
+                  </p>
+                </div>
+              ) : (
+                tasks.map((task) => (
+                  <div
+                    key={task.id}
+                    className="group flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 transition hover:bg-[var(--surface-muted)]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleTask(task.id)}
+                      aria-label={
+                        task.completed
+                          ? "Mark task as incomplete"
+                          : "Mark task as complete"
+                      }
+                      className={`shrink-0 transition ${
+                        task.completed
+                          ? "text-emerald-500"
+                          : "text-[var(--text-muted)] hover:text-[var(--brand)]"
+                      }`}
+                    >
+                      {task.completed ? (
+                        <CheckCircle2 size={19} />
+                      ) : (
+                        <Circle size={19} />
+                      )}
+                    </button>
+
+                    <span
+                      className={`min-w-0 flex-1 break-words text-sm ${
+                        task.completed
+                          ? "text-[var(--text-muted)] line-through"
+                          : "text-[var(--text)]"
+                      }`}
+                    >
+                      {task.text}
+                    </span>
+
+                    {task.completed && (
+                      <span className="hidden text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 sm:inline">
+                        Done
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => deleteTask(task.id)}
+                      aria-label="Delete task"
+                      className="shrink-0 rounded-lg p-2 text-[var(--text-muted)] transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-400/10 dark:hover:text-rose-400"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+
+          {/* FOOTER */}
+          <footer className="flex flex-col gap-2 border-t border-[var(--border)] py-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              <span className="font-semibold text-[var(--text)]">
+                EduNexus
+              </span>
+              <span className="mx-2">·</span>
+              Campus Coordination & Academic Continuity Platform
+            </p>
+
+            <span>Administration workspace</span>
+          </footer>
+        </div>
       </div>
-    </div>
+    </Sidebar>
   );
 }
 

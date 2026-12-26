@@ -1,13 +1,21 @@
+
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
-import "./index.css";
 
+import App from "./App";
 import { ThemeProvider } from "./context/ThemeContext";
 
-ReactDOM.createRoot(
-  document.getElementById("root")
-).render(
+import "./index.css";
+
+const rootElement = document.getElementById("root");
+
+if (!rootElement) {
+  throw new Error(
+    'EduNexus could not find the root element with id "root".'
+  );
+}
+
+ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <ThemeProvider>
       <App />

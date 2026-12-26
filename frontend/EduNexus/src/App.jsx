@@ -20,41 +20,46 @@ import Timetable from "./pages/Timetable";
 import CampusImpact from "./pages/CampusImpact";
 
 import ProtectedRoute from "./components/ProtectedRoute";
-import { useTheme } from "./context/ThemeContext";
+import Sidebar from "./components/Sidebar";
 
 function NotFound() {
   const navigate = useNavigate();
-  const { darkMode } = useTheme();
 
   return (
-    <div
-      className={`flex min-h-screen flex-col items-center justify-center px-6 text-center ${
-        darkMode
-          ? "bg-slate-950 text-white"
-          : "bg-slate-50 text-slate-900"
-      }`}
-    >
-      <p className="text-7xl font-black text-indigo-500">404</p>
+    <main className="flex min-h-screen items-center justify-center bg-[var(--page)] px-6 py-12 text-[var(--text)]">
+      <section className="w-full max-w-md text-center">
+        <div className="mx-auto mb-7 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+          <span className="text-2xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">
+            E
+          </span>
+        </div>
 
-      <h1 className="mt-4 text-2xl font-bold">
-        Page not found
-      </h1>
+        <p className="text-7xl font-extrabold tracking-tighter text-indigo-600 dark:text-indigo-400">
+          404
+        </p>
 
-      <p
-        className={`mt-2 max-w-md text-sm ${
-          darkMode ? "text-slate-400" : "text-slate-500"
-        }`}
-      >
-        The page you're looking for doesn't exist or may have been moved.
-      </p>
+        <h1 className="mt-5 text-2xl font-bold tracking-tight">
+          Page not found
+        </h1>
 
-      <button
-        onClick={() => navigate("/")}
-        className="mt-6 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
-      >
-        Back to home
-      </button>
-    </div>
+        <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[var(--text-muted)]">
+          This page may have been moved, removed, or the address may be
+          incorrect.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="mt-8 inline-flex items-center justify-center rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20"
+        >
+          Back to home
+        </button>
+
+        <p className="mt-8 text-xs font-medium text-[var(--text-muted)]">
+          EduNexus · Campus Coordination Platform
+        </p>
+      </section>
+    </main>
   );
 }
 
@@ -73,18 +78,26 @@ function HomeRedirect() {
   return <Navigate to="/login" replace />;
 }
 
+function AdminPage({ children }) {
+  return (
+    <ProtectedRoute allowedRole="admin">
+      <Sidebar role="admin">
+        {children}
+      </Sidebar>
+    </ProtectedRoute>
+  );
+}
+
 function AppRoutes() {
   useEffect(() => {
-    document.title = "EduNexus | College Management System";
+    document.title = "EduNexus | Campus Coordination Platform";
   }, []);
 
   return (
     <Routes>
       {/* Home and authentication */}
       <Route path="/" element={<HomeRedirect />} />
-
       <Route path="/login" element={<Login />} />
-
       <Route path="/signup" element={<Signup />} />
 
       {/* Admin dashboard */}
@@ -107,53 +120,49 @@ function AppRoutes() {
         }
       />
 
-      {/* Attendance */}
+      {/* Admin management pages */}
       <Route
         path="/attendance"
         element={
-          <ProtectedRoute allowedRole="admin">
+          <AdminPage>
             <Attendance />
-          </ProtectedRoute>
+          </AdminPage>
         }
       />
 
-      {/* Fees */}
       <Route
         path="/fees"
         element={
-          <ProtectedRoute allowedRole="admin">
+          <AdminPage>
             <Fees />
-          </ProtectedRoute>
+          </AdminPage>
         }
       />
 
-      {/* Courses */}
       <Route
         path="/courses"
         element={
-          <ProtectedRoute allowedRole="admin">
+          <AdminPage>
             <Courses />
-          </ProtectedRoute>
+          </AdminPage>
         }
       />
 
-      {/* Faculty management */}
       <Route
         path="/faculty"
         element={
-          <ProtectedRoute allowedRole="admin">
+          <AdminPage>
             <Faculty />
-          </ProtectedRoute>
+          </AdminPage>
         }
       />
 
-      {/* Timetable management */}
       <Route
         path="/timetables"
         element={
-          <ProtectedRoute allowedRole="admin">
+          <AdminPage>
             <Timetable />
-          </ProtectedRoute>
+          </AdminPage>
         }
       />
 
@@ -161,13 +170,13 @@ function AppRoutes() {
       <Route
         path="/impact"
         element={
-          <ProtectedRoute allowedRole="admin">
+          <AdminPage>
             <CampusImpact />
-          </ProtectedRoute>
+          </AdminPage>
         }
       />
 
-      {/* Unknown routes */}
+      {/* Fallback */}
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

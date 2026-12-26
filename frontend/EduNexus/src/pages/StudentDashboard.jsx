@@ -1,49 +1,54 @@
 
 import { useEffect, useState } from "react";
+import {
+  UserRound,
+  GraduationCap,
+  Mail,
+  CalendarDays,
+  ShieldCheck,
+  ClipboardList,
+  CheckCircle2,
+  Circle,
+  Plus,
+  Trash2,
+  ArrowRight,
+  Clock3,
+  RefreshCw,
+  AlertCircle,
+  BookOpen,
+  Sparkles,
+} from "lucide-react";
+
 import API from "../api";
-import ThemeToggle from "../components/ThemeToggle";
+import Sidebar from "../components/Sidebar";
 import { useTheme } from "../context/ThemeContext";
 
-import {
-  FaUserGraduate,
-  FaBook,
-  FaCalendarAlt,
-  FaSignOutAlt,
-  FaEnvelope,
-  FaUserCircle,
-  FaTasks,
-  FaCheckCircle,
-  FaPlus,
-  FaTrash,
-  FaBell,
-  FaArrowRight,
-  FaClock,
-  FaGraduationCap,
-} from "react-icons/fa";
-
 function StudentDashboard() {
+  const { darkMode } = useTheme();
+
   const [student, setStudent] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
+  const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
-
-  const { darkMode } = useTheme();
 
   const isDark = Boolean(darkMode);
 
-  const pageBg = isDark
-    ? "bg-[#080d1b] text-slate-100"
-    : "bg-slate-50 text-slate-900";
-
-  const cardBg = isDark
-    ? "border-white/10 bg-[#111a2e]"
+  const surface = isDark
+    ? "border-slate-800 bg-slate-900"
     : "border-slate-200 bg-white";
 
-  const mutedText = isDark ? "text-slate-400" : "text-slate-500";
+  const heading = isDark ? "text-slate-100" : "text-slate-900";
+  const muted = isDark ? "text-slate-400" : "text-slate-500";
+  const subtle = isDark ? "text-slate-300" : "text-slate-700";
+
+  const softSurface = isDark
+    ? "border-slate-800 bg-slate-950/60"
+    : "border-slate-100 bg-slate-50";
 
   const inputStyle = isDark
-    ? "border-white/10 bg-[#0b1222] text-white placeholder:text-slate-500 focus:border-violet-400"
-    : "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-violet-500";
+    ? "border-slate-700 bg-slate-950 text-slate-100 placeholder:text-slate-500 focus:border-indigo-400"
+    : "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-indigo-500";
 
   useEffect(() => {
     fetchProfile();
@@ -60,13 +65,17 @@ function StudentDashboard() {
   }, []);
 
   const fetchProfile = async () => {
+    setProfileLoading(true);
+    setProfileError(false);
+
     try {
-      const res = await API.get("/auth/me");
-      setStudent(res.data.user);
-      setProfileError(false);
+      const response = await API.get("/auth/me");
+      setStudent(response.data.user);
     } catch (error) {
       console.error("Failed to fetch student profile:", error);
       setProfileError(true);
+    } finally {
+      setProfileLoading(false);
     }
   };
 
@@ -75,7 +84,6 @@ function StudentDashboard() {
     window.location.href = "/";
   };
 
-  // Task Manager
   const saveTasks = (updatedTasks) => {
     setTasks(updatedTasks);
 
@@ -86,7 +94,7 @@ function StudentDashboard() {
   };
 
   const addTask = (event) => {
-    event?.preventDefault();
+    event.preventDefault();
 
     const trimmedTask = newTask.trim();
 
@@ -108,10 +116,7 @@ function StudentDashboard() {
   const toggleTask = (id) => {
     const updatedTasks = tasks.map((task) =>
       task.id === id
-        ? {
-            ...task,
-            completed: !task.completed,
-          }
+        ? { ...task, completed: !task.completed }
         : task
     );
 
@@ -122,40 +127,15 @@ function StudentDashboard() {
     saveTasks(tasks.filter((task) => task.id !== id));
   };
 
-  const attendancePercentage = 88;
-
-  const notifications = [
-    {
-      id: 1,
-      title: "Attendance updated successfully",
-      detail: "Your attendance record is ready to review.",
-      icon: FaCalendarAlt,
-      color: "text-emerald-400",
-      bg: "bg-emerald-500/10",
-    },
-    {
-      id: 2,
-      title: "New course available",
-      detail: "Explore the latest learning opportunities.",
-      icon: FaBook,
-      color: "text-violet-400",
-      bg: "bg-violet-500/10",
-    },
-    {
-      id: 3,
-      title: "Fee status verified",
-      detail: "Your fee status has been verified.",
-      icon: FaCheckCircle,
-      color: "text-cyan-400",
-      bg: "bg-cyan-500/10",
-    },
-  ];
-
   const completedTasks = tasks.filter(
     (task) => task.completed
   ).length;
 
   const pendingTasks = tasks.length - completedTasks;
+
+  const completionPercentage = tasks.length
+    ? Math.round((completedTasks / tasks.length) * 100)
+    : 0;
 
   const joinedDate = student?.created_at
     ? new Date(student.created_at)
@@ -170,823 +150,574 @@ function StudentDashboard() {
         })
       : "Not available";
 
-  if (!student && !profileError) {
-    return (
-      <div
-        className={`flex min-h-screen items-center justify-center px-6 ${pageBg}`}
-      >
-        <div className="flex w-full max-w-sm flex-col items-center rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-500/10 to-cyan-500/5 p-10 text-center shadow-2xl shadow-violet-950/10">
-          <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 text-2xl text-white shadow-lg shadow-violet-500/20">
-            <FaGraduationCap />
-          </div>
-
-          <div className="mb-5 h-9 w-9 animate-spin rounded-full border-4 border-violet-500/20 border-t-violet-500" />
-
-          <h2 className="text-xl font-bold">
-            Preparing your dashboard
-          </h2>
-
-          <p className={`mt-2 text-sm ${mutedText}`}>
-            Fetching your student profile...
-          </p>
-
-          <p className="mt-5 text-xs font-semibold tracking-[0.2em] text-violet-400">
-            EDUNEXUS
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (profileError || !student) {
-    return (
-      <div
-        className={`flex min-h-screen items-center justify-center px-6 ${pageBg}`}
-      >
-        <div
-          className={`w-full max-w-md rounded-3xl border p-8 text-center shadow-xl ${cardBg}`}
-        >
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-red-500/10 text-2xl text-red-400">
-            <FaUserCircle />
-          </div>
-
-          <h2 className="text-2xl font-bold">
-            Couldn't load your profile
-          </h2>
-
-          <p className={`mt-3 text-sm leading-6 ${mutedText}`}>
-            We couldn't retrieve your student information. Check your
-            connection or sign in again.
-          </p>
-
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <button
-              onClick={() => {
-                setProfileError(false);
-                fetchProfile();
-              }}
-              className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3 text-sm font-bold text-white transition hover:opacity-90"
-            >
-              Try again
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className={`rounded-xl border px-5 py-3 text-sm font-bold transition ${
-                isDark
-                  ? "border-white/10 hover:bg-white/5"
-                  : "border-slate-200 hover:bg-slate-100"
-              }`}
-            >
-              Back to login
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const statCards = [
+  const stats = [
     {
       label: "Account role",
-      value: student.role || "Student",
-      icon: FaUserGraduate,
-      accent: "from-violet-500 to-indigo-500",
-      iconBg: "bg-violet-500/10 text-violet-400",
-      capitalize: true,
-    },
-    {
-      label: "Email address",
-      value: student.email || "Not available",
-      icon: FaEnvelope,
-      accent: "from-cyan-500 to-blue-500",
-      iconBg: "bg-cyan-500/10 text-cyan-400",
-      compact: true,
+      value: student?.role || "Student",
+      icon: ShieldCheck,
+      accent: "indigo",
     },
     {
       label: "Member since",
       value: formattedJoinedDate,
-      icon: FaCalendarAlt,
-      accent: "from-fuchsia-500 to-pink-500",
-      iconBg: "bg-fuchsia-500/10 text-fuchsia-400",
+      icon: CalendarDays,
+      accent: "teal",
     },
     {
       label: "Student ID",
-      value: `#${student.id ?? "—"}`,
-      icon: FaBook,
-      accent: "from-amber-500 to-orange-500",
-      iconBg: "bg-amber-500/10 text-amber-400",
+      value: `#${student?.id ?? "—"}`,
+      icon: GraduationCap,
+      accent: "blue",
     },
     {
       label: "Tasks completed",
       value: `${completedTasks}/${tasks.length}`,
-      icon: FaTasks,
-      accent: "from-emerald-500 to-teal-500",
-      iconBg: "bg-emerald-500/10 text-emerald-400",
+      icon: CheckCircle2,
+      accent: "emerald",
     },
   ];
 
+  const accentStyles = {
+    indigo: "bg-indigo-500/10 text-indigo-500",
+    teal: "bg-teal-500/10 text-teal-500",
+    blue: "bg-sky-500/10 text-sky-500",
+    emerald: "bg-emerald-500/10 text-emerald-500",
+  };
+
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${pageBg}`}>
-      {/* Top navigation */}
-      <header
-        className={`sticky top-0 z-30 border-b backdrop-blur-xl ${
-          isDark
-            ? "border-white/10 bg-[#080d1b]/90"
-            : "border-slate-200 bg-white/90"
-        }`}
-      >
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 text-xl text-white shadow-lg shadow-violet-500/20">
-              <FaGraduationCap />
-            </div>
-
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-black tracking-tight sm:text-xl">
-                EduNexus
-                <span className="ml-2 hidden font-medium text-violet-400 sm:inline">
-                  / Student Portal
-                </span>
-              </h1>
-
-              <p className={`text-xs ${mutedText}`}>
-                Your learning space
-              </p>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <ThemeToggle />
-
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-sm font-bold text-red-400 transition hover:border-red-500/40 hover:bg-red-500/15 sm:px-4"
-              aria-label="Log out"
-            >
-              <FaSignOutAlt />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-        {/* Welcome hero */}
-        <section className="relative mb-8 overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#17143b] via-[#25205a] to-[#07556c] p-6 shadow-2xl shadow-violet-950/15 sm:p-9 lg:p-11">
-          <div className="pointer-events-none absolute -right-12 -top-24 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-28 right-1/3 h-64 w-64 rounded-full bg-cyan-400/15 blur-3xl" />
-
-          <div className="relative flex flex-col justify-between gap-8 md:flex-row md:items-center">
-            <div className="flex items-start gap-4 sm:gap-6">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-3xl text-white shadow-lg backdrop-blur-md sm:h-20 sm:w-20 sm:text-4xl">
-                <FaUserCircle />
+    <Sidebar role="student">
+      <main className="mx-auto w-full max-w-[1500px] space-y-7 p-4 sm:p-6 lg:p-8">
+        {profileLoading ? (
+          <div className="flex min-h-[65vh] items-center justify-center">
+            <div className={`w-full max-w-sm rounded-2xl border p-8 text-center ${surface}`}>
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-500">
+                <GraduationCap size={28} />
               </div>
 
-              <div className="min-w-0">
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs font-bold tracking-wide text-cyan-200">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                  STUDENT WORKSPACE
-                </div>
+              <div className="mx-auto mt-6 h-8 w-8 animate-spin rounded-full border-[3px] border-indigo-500/20 border-t-indigo-500" />
 
-                <h2 className="text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
-                  Hey, {student.name || "Student"}{" "}
-                  <span className="inline-block">👋</span>
-                </h2>
-
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-indigo-100/80 sm:text-base">
-                  Your next chapter starts here. Keep track of your
-                  academic information, stay on top of your tasks, and
-                  keep moving forward.
-                </p>
-
-                <div className="mt-5 flex flex-wrap items-center gap-3 text-xs font-medium text-indigo-100/80 sm:text-sm">
-                  <span className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2">
-                    <FaUserGraduate className="text-cyan-300" />
-                    {student.role || "Student"}
-                  </span>
-
-                  <span className="inline-flex min-w-0 items-center gap-2 rounded-lg bg-white/10 px-3 py-2">
-                    <FaEnvelope className="shrink-0 text-violet-300" />
-                    <span className="max-w-[220px] truncate">
-                      {student.email}
-                    </span>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="shrink-0 rounded-2xl border border-white/10 bg-black/15 p-5 backdrop-blur-md md:min-w-44">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-200/80">
-                Your progress
-              </p>
-
-              <div className="mt-2 flex items-end gap-2">
-                <span className="text-4xl font-black text-white">
-                  {completedTasks}
-                </span>
-                <span className="mb-1 text-sm text-indigo-100/70">
-                  tasks done
-                </span>
-              </div>
-
-              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-violet-400 to-cyan-300 transition-all duration-500"
-                  style={{
-                    width: `${
-                      tasks.length
-                        ? (completedTasks / tasks.length) * 100
-                        : 0
-                    }%`,
-                  }}
-                />
-              </div>
-
-              <p className="mt-2 text-xs text-indigo-100/60">
-                {pendingTasks} tasks left to tackle
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Stats */}
-        <section className="mb-10">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-400">
-                Your overview
-              </p>
-              <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
-                At a glance<span className="text-violet-400">.</span>
+              <h2 className={`mt-5 text-lg font-bold ${heading}`}>
+                Preparing your workspace
               </h2>
+
+              <p className={`mt-2 text-sm ${muted}`}>
+                Fetching your student profile...
+              </p>
             </div>
-
-            <p className={`text-sm ${mutedText}`}>
-              Your academic snapshot
-            </p>
           </div>
+        ) : profileError || !student ? (
+          <div className="flex min-h-[65vh] items-center justify-center">
+            <div className={`w-full max-w-md rounded-2xl border p-8 text-center ${surface}`}>
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-500">
+                <AlertCircle size={26} />
+              </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            {statCards.map((stat) => {
-              const Icon = stat.icon;
+              <h2 className={`mt-5 text-xl font-bold ${heading}`}>
+                Couldn't load your profile
+              </h2>
 
-              return (
-                <article
-                  key={stat.label}
-                  className={`group relative overflow-hidden rounded-2xl border p-5 transition duration-300 hover:-translate-y-1 hover:shadow-xl ${
-                    isDark
-                      ? "border-white/10 bg-[#111a2e] hover:border-violet-400/30 hover:shadow-violet-950/20"
-                      : "border-slate-200 bg-white hover:border-violet-200 hover:shadow-violet-100"
-                  }`}
+              <p className={`mt-2 text-sm leading-6 ${muted}`}>
+                Your student information couldn't be retrieved.
+                Check your connection and try again.
+              </p>
+
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={fetchProfile}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
                 >
-                  <div
-                    className={`absolute left-0 top-0 h-1 w-full bg-gradient-to-r ${stat.accent} opacity-80`}
-                  />
+                  <RefreshCw size={15} />
+                  Try again
+                </button>
 
-                  <div className="flex items-start justify-between gap-3">
-                    <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-xl text-lg ${stat.iconBg}`}
-                    >
-                      <Icon />
-                    </div>
-
-                    <span
-                      className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${
-                        isDark
-                          ? "bg-white/5 text-slate-500"
-                          : "bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      Profile
-                    </span>
-                  </div>
-
-                  <p className={`mt-5 text-sm ${mutedText}`}>
-                    {stat.label}
-                  </p>
-
-                  <p
-                    className={`mt-1 break-words font-black ${
-                      stat.compact
-                        ? "text-sm sm:text-base"
-                        : "text-2xl"
-                    } ${
-                      stat.capitalize ? "capitalize" : ""
-                    }`}
-                  >
-                    {stat.value}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Main information grid */}
-        <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-          {/* Profile */}
-          <article
-            className={`overflow-hidden rounded-3xl border shadow-sm ${cardBg}`}
-          >
-            <div className="border-b border-violet-500/10 bg-gradient-to-r from-violet-500/10 to-cyan-500/5 px-6 py-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-400">
-                  <FaUserCircle className="text-lg" />
-                </div>
-
-                <div>
-                  <h3 className="font-bold">My profile</h3>
-                  <p className={`text-xs ${mutedText}`}>
-                    Your account details
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className={`rounded-xl border px-5 py-2.5 text-sm font-semibold transition hover:bg-slate-500/10 ${isDark ? "border-slate-700 text-slate-300" : "border-slate-200 text-slate-700"}`}
+                >
+                  Back to login
+                </button>
               </div>
             </div>
-
-            <div className="p-6">
-              <div className="flex flex-col items-center border-b border-dashed border-slate-500/20 pb-6 text-center">
-                <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-600 to-cyan-500 text-3xl text-white shadow-lg shadow-violet-500/20">
-                  <FaUserGraduate />
+          </div>
+        ) : (
+          <>
+            {/* Page heading */}
+            <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-500">
+                  <GraduationCap size={15} />
+                  Student workspace
                 </div>
 
-                <h4 className="text-xl font-black">
-                  {student.name || "Student"}
-                </h4>
+                <h1 className={`text-2xl font-bold tracking-tight sm:text-3xl ${heading}`}>
+                  Your learning space
+                </h1>
 
-                <p className={`mt-1 break-all text-sm ${mutedText}`}>
-                  {student.email}
+                <p className={`mt-1.5 text-sm ${muted}`}>
+                  Your academic information and personal task planner.
                 </p>
+              </div>
 
-                <span className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   Account active
                 </span>
               </div>
+            </section>
 
-              <div className="mt-5 space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className={`text-sm ${mutedText}`}>
-                    Student ID
-                  </span>
-                  <span className="font-bold">
-                    #{student.id ?? "—"}
-                  </span>
-                </div>
+            {/* Welcome panel */}
+            <section className="relative overflow-hidden rounded-2xl border border-indigo-500/15 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-800 p-6 text-white shadow-sm sm:p-8">
+              <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl" />
 
-                <div className="flex items-center justify-between gap-3">
-                  <span className={`text-sm ${mutedText}`}>
-                    Account role
-                  </span>
-                  <span className="rounded-lg bg-violet-500/10 px-3 py-1 text-sm font-bold capitalize text-violet-400">
-                    {student.role || "Student"}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <span className={`text-sm ${mutedText}`}>
-                    Joined
-                  </span>
-                  <span className="text-right text-sm font-semibold">
-                    {formattedJoinedDate}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          {/* Attendance */}
-          <article
-            className={`overflow-hidden rounded-3xl border shadow-sm ${cardBg}`}
-          >
-            <div className="border-b border-violet-500/10 bg-gradient-to-r from-cyan-500/10 to-emerald-500/5 px-6 py-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400">
-                  <FaCalendarAlt className="text-lg" />
-                </div>
-
-                <div>
-                  <h3 className="font-bold">Attendance</h3>
-                  <p className={`text-xs ${mutedText}`}>
-                    Your attendance snapshot
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex h-[calc(100%-81px)] flex-col justify-center p-6">
-              <div className="flex flex-col items-center py-4 text-center">
-                <div className="relative flex h-44 w-44 items-center justify-center">
-                  <svg
-                    viewBox="0 0 160 160"
-                    className="h-full w-full -rotate-90"
-                    aria-label={`${attendancePercentage}% attendance`}
-                    role="img"
-                  >
-                    <circle
-                      cx="80"
-                      cy="80"
-                      r="66"
-                      fill="none"
-                      stroke={isDark ? "#263247" : "#e2e8f0"}
-                      strokeWidth="12"
-                    />
-
-                    <circle
-                      cx="80"
-                      cy="80"
-                      r="66"
-                      fill="none"
-                      stroke="url(#attendanceGradient)"
-                      strokeWidth="12"
-                      strokeLinecap="round"
-                      strokeDasharray={`${2 * Math.PI * 66}`}
-                      strokeDashoffset={`${
-                        2 *
-                        Math.PI *
-                        66 *
-                        (1 - attendancePercentage / 100)
-                      }`}
-                      className="transition-all duration-1000"
-                    />
-
-                    <defs>
-                      <linearGradient
-                        id="attendanceGradient"
-                        x1="0%"
-                        y1="0%"
-                        x2="100%"
-                        y2="100%"
-                      >
-                        <stop offset="0%" stopColor="#8b5cf6" />
-                        <stop offset="100%" stopColor="#22d3ee" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-4xl font-black">
-                      {attendancePercentage}%
-                    </span>
-                    <span className={`mt-1 text-xs ${mutedText}`}>
-                      Attendance
-                    </span>
+              <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
+                <div className="flex min-w-0 items-start gap-4 sm:gap-5">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/10 text-white sm:h-16 sm:w-16">
+                    <UserRound size={29} />
                   </div>
-                </div>
 
-                <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-400">
-                  <FaCheckCircle />
-                  Great consistency!
-                </span>
-
-                <p className={`mt-4 max-w-xs text-sm leading-6 ${mutedText}`}>
-                  You're building a strong attendance record. Keep
-                  showing up and stay consistent with your learning.
-                </p>
-              </div>
-
-              <div
-                className={`mt-3 rounded-xl border p-4 ${
-                  isDark
-                    ? "border-white/5 bg-white/[0.03]"
-                    : "border-slate-100 bg-slate-50"
-                }`}
-              >
-                <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className={mutedText}>Attendance target</span>
-                  <span className="font-bold">75%</span>
-                </div>
-
-                <div
-                  className={`h-2 overflow-hidden rounded-full ${
-                    isDark ? "bg-slate-800" : "bg-slate-200"
-                  }`}
-                >
-                  <div
-                    className="h-full rounded-full bg-emerald-500"
-                    style={{ width: "75%" }}
-                  />
-                </div>
-
-                <p className="mt-2 text-xs font-medium text-emerald-400">
-                  {attendancePercentage - 75}% above the target
-                </p>
-              </div>
-            </div>
-          </article>
-
-          {/* Notifications */}
-          <article
-            className={`overflow-hidden rounded-3xl border shadow-sm ${cardBg}`}
-          >
-            <div className="border-b border-violet-500/10 bg-gradient-to-r from-fuchsia-500/10 to-violet-500/5 px-6 py-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-fuchsia-500/10 text-fuchsia-400">
-                  <FaBell className="text-lg" />
-                </div>
-
-                <div>
-                  <h3 className="font-bold">Notifications</h3>
-                  <p className={`text-xs ${mutedText}`}>
-                    A few things to know
-                  </p>
-                </div>
-
-                <span className="ml-auto flex h-7 min-w-7 items-center justify-center rounded-full bg-violet-500/10 px-2 text-xs font-bold text-violet-400">
-                  {notifications.length}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-3 p-5 sm:p-6">
-              {notifications.map((item) => {
-                const Icon = item.icon;
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`flex gap-3 rounded-2xl border p-4 transition ${
-                      isDark
-                        ? "border-white/5 bg-white/[0.025] hover:bg-white/[0.05]"
-                        : "border-slate-100 bg-slate-50 hover:bg-slate-100"
-                    }`}
-                  >
-                    <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.bg} ${item.color}`}
-                    >
-                      <Icon />
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold leading-5">
-                        {item.title}
-                      </p>
-
-                      <p className={`mt-1 text-xs leading-5 ${mutedText}`}>
-                        {item.detail}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-
-              <div
-                className={`flex items-center gap-2 px-1 pt-1 text-xs ${mutedText}`}
-              >
-                <FaClock className="text-violet-400" />
-                You're all caught up on your current updates.
-              </div>
-            </div>
-          </article>
-        </section>
-
-        {/* Task manager */}
-        <section
-          className={`mt-8 overflow-hidden rounded-3xl border shadow-sm ${cardBg}`}
-        >
-          <div className="flex flex-col justify-between gap-5 border-b border-violet-500/10 bg-gradient-to-r from-violet-500/10 via-transparent to-cyan-500/5 px-5 py-6 sm:flex-row sm:items-center sm:px-7">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-500/10 text-xl text-violet-400">
-                <FaTasks />
-              </div>
-
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-400">
-                  Stay on track
-                </p>
-
-                <h2 className="mt-1 text-2xl font-black tracking-tight">
-                  My tasks<span className="text-violet-400">.</span>
-                </h2>
-
-                <p className={`mt-1 text-sm ${mutedText}`}>
-                  Small steps. Big progress.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <div
-                className={`rounded-xl border px-4 py-3 ${
-                  isDark
-                    ? "border-white/5 bg-white/[0.03]"
-                    : "border-slate-200 bg-white"
-                }`}
-              >
-                <p className={`text-xs ${mutedText}`}>Pending</p>
-                <p className="mt-1 text-xl font-black text-amber-400">
-                  {pendingTasks}
-                </p>
-              </div>
-
-              <div
-                className={`rounded-xl border px-4 py-3 ${
-                  isDark
-                    ? "border-white/5 bg-white/[0.03]"
-                    : "border-slate-200 bg-white"
-                }`}
-              >
-                <p className={`text-xs ${mutedText}`}>Completed</p>
-                <p className="mt-1 text-xl font-black text-emerald-400">
-                  {completedTasks}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.65fr)]">
-            <div>
-              <form
-                onSubmit={addTask}
-                className="flex flex-col gap-3 sm:flex-row"
-              >
-                <input
-                  type="text"
-                  value={newTask}
-                  onChange={(event) => setNewTask(event.target.value)}
-                  placeholder="What do you need to get done?"
-                  aria-label="New task"
-                  className={`min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none transition focus:ring-2 focus:ring-violet-500/20 ${inputStyle}`}
-                />
-
-                <button
-                  type="submit"
-                  disabled={!newTask.trim()}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-500/15 transition hover:-translate-y-0.5 hover:shadow-violet-500/25 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <FaPlus />
-                  Add task
-                </button>
-              </form>
-
-              <div className="mt-5 space-y-3">
-                {tasks.length === 0 ? (
-                  <div
-                    className={`rounded-2xl border border-dashed p-8 text-center ${
-                      isDark
-                        ? "border-white/10 bg-white/[0.02]"
-                        : "border-slate-200 bg-slate-50"
-                    }`}
-                  >
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/10 text-xl text-violet-400">
-                      <FaTasks />
-                    </div>
-
-                    <h3 className="mt-4 font-bold">A fresh start!</h3>
-
-                    <p className={`mt-2 text-sm ${mutedText}`}>
-                      Add your first task and start building momentum.
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-200">
+                      Welcome back
                     </p>
-                  </div>
-                ) : (
-                  tasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className={`flex items-center gap-3 rounded-2xl border p-4 transition ${
-                        isDark
-                          ? "border-white/5 bg-white/[0.025] hover:border-violet-500/20"
-                          : "border-slate-100 bg-slate-50 hover:border-violet-200 hover:bg-white"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleTask(task.id)}
-                        aria-label={
-                          task.completed
-                            ? `Mark ${task.text} as pending`
-                            : `Complete ${task.text}`
-                        }
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
-                          task.completed
-                            ? "border-emerald-500 bg-emerald-500 text-white"
-                            : isDark
-                              ? "border-slate-600 hover:border-violet-400"
-                              : "border-slate-300 hover:border-violet-500"
-                        }`}
-                      >
-                        {task.completed && (
-                          <FaCheckCircle className="text-sm" />
-                        )}
-                      </button>
 
-                      <span
-                        className={`min-w-0 flex-1 break-words text-sm font-medium transition ${
-                          task.completed
-                            ? `line-through ${mutedText}`
-                            : ""
-                        }`}
-                      >
-                        {task.text}
+                    <h2 className="mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl">
+                      {student.name || "Student"}
+                    </h2>
+
+                    <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">
+                      Keep your academic information organised
+                      and make steady progress with your personal
+                      task planner.
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-200">
+                        <GraduationCap size={14} />
+                        {student.role || "Student"}
                       </span>
 
-                      <button
-                        type="button"
-                        onClick={() => deleteTask(task.id)}
-                        aria-label={`Delete ${task.text}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-red-500/10 hover:text-red-400"
-                      >
-                        <FaTrash className="text-sm" />
-                      </button>
+                      <span className="inline-flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-200">
+                        <Mail size={14} className="shrink-0" />
+                        <span className="max-w-[220px] truncate">
+                          {student.email || "Email unavailable"}
+                        </span>
+                      </span>
                     </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            {/* Task progress panel */}
-            <aside
-              className={`flex flex-col justify-between rounded-2xl border p-5 sm:p-6 ${
-                isDark
-                  ? "border-violet-500/15 bg-gradient-to-br from-violet-500/[0.08] to-cyan-500/[0.04]"
-                  : "border-violet-100 bg-gradient-to-br from-violet-50 to-cyan-50"
-              }`}
-            >
-              <div>
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 text-lg text-white">
-                  <FaGraduationCap />
+                  </div>
                 </div>
 
-                <h3 className="mt-5 text-xl font-black">
-                  Progress, not perfection.
-                </h3>
+                <div className="w-full rounded-xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm lg:max-w-[245px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-300">
+                      Task completion
+                    </span>
+                    <ClipboardList size={17} className="text-indigo-300" />
+                  </div>
 
-                <p className={`mt-2 text-sm leading-6 ${mutedText}`}>
-                  Keep your next step clear. Every task you finish
-                  brings you a little closer to your goals.
-                </p>
-
-                <div className="mt-6">
-                  <div className="mb-2 flex items-center justify-between text-sm">
-                    <span className={mutedText}>Overall completion</span>
-                    <span className="font-black text-violet-400">
-                      {tasks.length
-                        ? Math.round(
-                            (completedTasks / tasks.length) * 100
-                          )
-                        : 0}
-                      %
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-4xl font-bold tabular-nums">
+                      {completionPercentage}%
+                    </span>
+                    <span className="text-xs text-slate-400">
+                      completed
                     </span>
                   </div>
 
-                  <div
-                    className={`h-3 overflow-hidden rounded-full ${
-                      isDark ? "bg-slate-800" : "bg-white"
-                    }`}
-                  >
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-500"
-                      style={{
-                        width: `${
-                          tasks.length
-                            ? (completedTasks / tasks.length) * 100
-                            : 0
-                        }%`,
-                      }}
+                      className="h-full rounded-full bg-teal-400 transition-all duration-500"
+                      style={{ width: `${completionPercentage}%` }}
                     />
+                  </div>
+
+                  <p className="mt-3 text-xs text-slate-400">
+                    {pendingTasks} pending · {completedTasks} completed
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Overview cards */}
+            <section>
+              <div className="mb-4">
+                <h2 className={`text-lg font-bold ${heading}`}>
+                  Account overview
+                </h2>
+                <p className={`mt-1 text-sm ${muted}`}>
+                  A quick look at your student account.
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {stats.map((stat) => {
+                  const Icon = stat.icon;
+
+                  return (
+                    <article
+                      key={stat.label}
+                      className={`rounded-2xl border p-5 transition-shadow hover:shadow-md ${surface}`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className={`text-sm ${muted}`}>
+                            {stat.label}
+                          </p>
+
+                          <p className={`mt-3 break-words text-xl font-bold ${heading}`}>
+                            {stat.value}
+                          </p>
+                        </div>
+
+                        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${accentStyles[stat.accent]}`}>
+                          <Icon size={20} />
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Profile and account information */}
+            <section id="profile" className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
+              <article className={`overflow-hidden rounded-2xl border ${surface}`}>
+                <div className={`flex items-center gap-3 border-b px-5 py-4 ${isDark ? "border-slate-800" : "border-slate-100"}`}>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500">
+                    <UserRound size={19} />
+                  </div>
+
+                  <div>
+                    <h2 className={`font-bold ${heading}`}>
+                      My profile
+                    </h2>
+                    <p className={`text-xs ${muted}`}>
+                      Your registered account information
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-5 sm:p-6">
+                  <div className="flex flex-col items-center border-b border-dashed border-slate-500/20 pb-6 text-center">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-500">
+                      <GraduationCap size={30} />
+                    </div>
+
+                    <h3 className={`mt-3 text-lg font-bold ${heading}`}>
+                      {student.name || "Student"}
+                    </h3>
+
+                    <p className={`mt-1 break-all text-sm ${muted}`}>
+                      {student.email || "Email unavailable"}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <ProfileField
+                      label="Student ID"
+                      value={`#${student.id ?? "—"}`}
+                      icon={<GraduationCap size={16} />}
+                      isDark={isDark}
+                    />
+
+                    <ProfileField
+                      label="Account role"
+                      value={student.role || "Student"}
+                      icon={<ShieldCheck size={16} />}
+                      isDark={isDark}
+                    />
+
+                    <ProfileField
+                      label="Email address"
+                      value={student.email || "Not available"}
+                      icon={<Mail size={16} />}
+                      isDark={isDark}
+                    />
+
+                    <ProfileField
+                      label="Member since"
+                      value={formattedJoinedDate}
+                      icon={<CalendarDays size={16} />}
+                      isDark={isDark}
+                    />
+                  </div>
+                </div>
+              </article>
+
+              {/* Academic information */}
+              <article className={`overflow-hidden rounded-2xl border ${surface}`}>
+                <div className={`flex items-center gap-3 border-b px-5 py-4 ${isDark ? "border-slate-800" : "border-slate-100"}`}>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/10 text-teal-500">
+                    <BookOpen size={19} />
+                  </div>
+
+                  <div>
+                    <h2 className={`font-bold ${heading}`}>
+                      Academic workspace
+                    </h2>
+                    <p className={`text-xs ${muted}`}>
+                      Your personal academic organisation
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-4 p-5 sm:p-6">
+                  <div className={`rounded-xl border p-4 ${softSurface}`}>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500">
+                        <ClipboardList size={19} />
+                      </div>
+
+                      <div>
+                        <p className={`text-sm font-semibold ${heading}`}>
+                          Personal task planner
+                        </p>
+                        <p className={`mt-0.5 text-xs ${muted}`}>
+                          Create and track your own tasks.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`rounded-xl border p-4 ${softSurface}`}>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/10 text-teal-500">
+                        <CalendarDays size={19} />
+                      </div>
+
+                      <div>
+                        <p className={`text-sm font-semibold ${heading}`}>
+                          Academic records
+                        </p>
+                        <p className={`mt-0.5 text-xs ${muted}`}>
+                          Your account is connected to EduNexus.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`rounded-xl border p-4 ${softSurface}`}>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
+                        <Clock3 size={19} />
+                      </div>
+
+                      <div>
+                        <p className={`text-sm font-semibold ${heading}`}>
+                          Stay organised
+                        </p>
+                        <p className={`mt-0.5 text-xs ${muted}`}>
+                          Use your task list to plan your next steps.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </section>
+
+            {/* Task manager */}
+            <section
+              id="tasks"
+              className={`overflow-hidden rounded-2xl border ${surface}`}
+            >
+              <div className={`flex flex-col justify-between gap-4 border-b p-5 sm:flex-row sm:items-center sm:px-6 ${isDark ? "border-slate-800" : "border-slate-100"}`}>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500">
+                    <ClipboardList size={21} />
+                  </div>
+
+                  <div>
+                    <h2 className={`text-lg font-bold ${heading}`}>
+                      My tasks
+                    </h2>
+                    <p className={`mt-0.5 text-sm ${muted}`}>
+                      Organise your work and track your progress.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <div className={`rounded-xl border px-3 py-2 ${isDark ? "border-slate-800 bg-slate-950" : "border-slate-200 bg-slate-50"}`}>
+                    <p className={`text-xs ${muted}`}>Pending</p>
+                    <p className="mt-0.5 text-lg font-bold tabular-nums text-amber-500">
+                      {pendingTasks}
+                    </p>
+                  </div>
+
+                  <div className={`rounded-xl border px-3 py-2 ${isDark ? "border-slate-800 bg-slate-950" : "border-slate-200 bg-slate-50"}`}>
+                    <p className={`text-xs ${muted}`}>Completed</p>
+                    <p className="mt-0.5 text-lg font-bold tabular-nums text-emerald-500">
+                      {completedTasks}
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div
-                className={`mt-7 flex items-start gap-3 rounded-xl border p-4 ${
-                  isDark
-                    ? "border-white/5 bg-black/10"
-                    : "border-white/80 bg-white/70"
-                }`}
-              >
-                <FaArrowRight className="mt-1 shrink-0 text-violet-400" />
+              <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+                <div>
+                  <form
+                    onSubmit={addTask}
+                    className="flex flex-col gap-2 sm:flex-row"
+                  >
+                    <input
+                      type="text"
+                      value={newTask}
+                      onChange={(event) => setNewTask(event.target.value)}
+                      placeholder="Add a task or academic goal..."
+                      aria-label="New task"
+                      className={`min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none transition focus:ring-4 focus:ring-indigo-500/10 ${inputStyle}`}
+                    />
 
-                <p className={`text-sm leading-6 ${mutedText}`}>
-                  <span className="font-bold text-violet-400">
-                    Pro tip:
-                  </span>{" "}
-                  Break big assignments into smaller tasks. They're
-                  easier to start and even better to finish.
-                </p>
+                    <button
+                      type="submit"
+                      disabled={!newTask.trim()}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Plus size={17} />
+                      Add task
+                    </button>
+                  </form>
+
+                  <div className="mt-5 space-y-2.5">
+                    {tasks.length === 0 ? (
+                      <div className={`rounded-xl border border-dashed p-8 text-center ${isDark ? "border-slate-700 bg-slate-950/40" : "border-slate-200 bg-slate-50"}`}>
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500">
+                          <Sparkles size={22} />
+                        </div>
+
+                        <h3 className={`mt-4 text-sm font-semibold ${heading}`}>
+                          Your task list is clear
+                        </h3>
+
+                        <p className={`mt-1.5 text-sm ${muted}`}>
+                          Add your first task to start organising your work.
+                        </p>
+                      </div>
+                    ) : (
+                      tasks.map((task) => (
+                        <article
+                          key={task.id}
+                          className={`flex items-center gap-3 rounded-xl border p-3.5 transition ${isDark ? "border-slate-800 bg-slate-950/40 hover:border-slate-700" : "border-slate-100 bg-slate-50 hover:border-slate-200"}`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleTask(task.id)}
+                            aria-label={
+                              task.completed
+                                ? `Mark ${task.text} as pending`
+                                : `Complete ${task.text}`
+                            }
+                            className={`shrink-0 rounded-full transition ${
+                              task.completed
+                                ? "text-emerald-500"
+                                : muted
+                            }`}
+                          >
+                            {task.completed ? (
+                              <CheckCircle2 size={21} />
+                            ) : (
+                              <Circle size={21} />
+                            )}
+                          </button>
+
+                          <span className={`min-w-0 flex-1 break-words text-sm font-medium ${task.completed ? `line-through ${muted}` : heading}`}>
+                            {task.text}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => deleteTask(task.id)}
+                            aria-label={`Delete ${task.text}`}
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-500"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </article>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Progress panel */}
+                <aside className={`flex flex-col justify-between rounded-xl border p-5 ${isDark ? "border-indigo-500/15 bg-indigo-500/[0.06]" : "border-indigo-100 bg-indigo-50/70"}`}>
+                  <div>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                      <GraduationCap size={21} />
+                    </div>
+
+                    <h3 className={`mt-4 text-lg font-bold ${heading}`}>
+                      Your progress
+                    </h3>
+
+                    <p className={`mt-1 text-sm leading-6 ${muted}`}>
+                      Every completed task is a step forward.
+                      Keep building momentum.
+                    </p>
+
+                    <div className="mt-6">
+                      <div className="mb-2 flex items-center justify-between text-sm">
+                        <span className={muted}>
+                          Completion
+                        </span>
+                        <span className="font-bold text-indigo-500">
+                          {completionPercentage}%
+                        </span>
+                      </div>
+
+                      <div className={`h-2.5 overflow-hidden rounded-full ${isDark ? "bg-slate-800" : "bg-white"}`}>
+                        <div
+                          className="h-full rounded-full bg-indigo-600 transition-all duration-500"
+                          style={{ width: `${completionPercentage}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`mt-6 flex items-start gap-2.5 rounded-xl border p-3 ${isDark ? "border-slate-700 bg-slate-950/40" : "border-white bg-white/70"}`}>
+                    <ArrowRight size={16} className="mt-0.5 shrink-0 text-indigo-500" />
+                    <p className={`text-xs leading-5 ${muted}`}>
+                      Break larger assignments into smaller,
+                      manageable tasks.
+                    </p>
+                  </div>
+                </aside>
               </div>
-            </aside>
-          </div>
-        </section>
+            </section>
 
-        {/* Footer */}
-        <footer
-          className={`mt-10 flex flex-col items-center justify-between gap-3 border-t py-6 text-center text-xs sm:flex-row sm:text-left ${
-            isDark
-              ? "border-white/10 text-slate-500"
-              : "border-slate-200 text-slate-500"
-          }`}
-        >
-          <p>
-            <span className="font-black tracking-wide text-violet-400">
-              EDUNEXUS
-            </span>{" "}
-            <span className="mx-1">·</span>
-            Your learning ecosystem.
-          </p>
+            {/* Footer */}
+            <footer className={`flex flex-col justify-between gap-2 border-t py-5 text-xs sm:flex-row ${isDark ? "border-slate-800 text-slate-500" : "border-slate-200 text-slate-500"}`}>
+              <p>
+                <span className="font-bold tracking-wide text-indigo-500">
+                  EDUNEXUS
+                </span>
+                {" "}· Campus Coordination & Academic Continuity
+              </p>
 
-          <p>Learn something. Build something. Repeat. ✦</p>
-        </footer>
+              <p>Student workspace</p>
+            </footer>
+          </>
+        )}
       </main>
+    </Sidebar>
+  );
+}
+
+function ProfileField({ label, value, icon, isDark }) {
+  return (
+    <div className={`min-w-0 rounded-xl border p-3.5 ${isDark ? "border-slate-800 bg-slate-950/50" : "border-slate-100 bg-slate-50"}`}>
+      <div className="flex items-center gap-2 text-indigo-500">
+        {icon}
+        <span className={`text-xs ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+          {label}
+        </span>
+      </div>
+
+      <p className={`mt-2 break-words text-sm font-semibold ${isDark ? "text-slate-100" : "text-slate-800"}`}>
+        {value}
+      </p>
     </div>
   );
 }
