@@ -1,5 +1,5 @@
 
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -8,19 +8,33 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import AdminDashboard from "./pages/AdminDashboard";
-import StudentDashboard from "./pages/StudentDashboard";
-import Attendance from "./pages/Attendance";
-import Fees from "./pages/Fees";
-import Courses from "./pages/Courses";
-import Faculty from "./pages/Faculty";
-import Timetable from "./pages/Timetable";
-import CampusImpact from "./pages/CampusImpact";
-
 import ProtectedRoute from "./components/ProtectedRoute";
 import Sidebar from "./components/Sidebar";
+
+// Lazy-loaded pages
+const Login = lazy(() => import("./pages/Login"));
+const Signup = lazy(() => import("./pages/Signup"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const StudentDashboard = lazy(() => import("./pages/StudentDashboard"));
+const Attendance = lazy(() => import("./pages/Attendance"));
+const Fees = lazy(() => import("./pages/Fees"));
+const Courses = lazy(() => import("./pages/Courses"));
+const Faculty = lazy(() => import("./pages/Faculty"));
+const Timetable = lazy(() => import("./pages/Timetable"));
+const CampusImpact = lazy(() => import("./pages/CampusImpact"));
+
+function PageLoader() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[var(--page)] text-[var(--text)]">
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
+        <p className="text-sm font-medium text-[var(--text-muted)]">
+          Loading EduNexus...
+        </p>
+      </div>
+    </main>
+  );
+}
 
 function NotFound() {
   const navigate = useNavigate();
@@ -94,91 +108,93 @@ function AppRoutes() {
   }, []);
 
   return (
-    <Routes>
-      {/* Home and authentication */}
-      <Route path="/" element={<HomeRedirect />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        {/* Home and authentication */}
+        <Route path="/" element={<HomeRedirect />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
 
-      {/* Admin dashboard */}
-      <Route
-        path="/admin"
-        element={
-          <ProtectedRoute allowedRole="admin">
-            <AdminDashboard />
-          </ProtectedRoute>
-        }
-      />
+        {/* Admin dashboard */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
 
-      {/* Student dashboard */}
-      <Route
-        path="/student"
-        element={
-          <ProtectedRoute allowedRole="student">
-            <StudentDashboard />
-          </ProtectedRoute>
-        }
-      />
+        {/* Student dashboard */}
+        <Route
+          path="/student"
+          element={
+            <ProtectedRoute allowedRole="student">
+              <StudentDashboard />
+            </ProtectedRoute>
+          }
+        />
 
-      {/* Admin management pages */}
-      <Route
-        path="/attendance"
-        element={
-          <AdminPage>
-            <Attendance />
-          </AdminPage>
-        }
-      />
+        {/* Admin management pages */}
+        <Route
+          path="/attendance"
+          element={
+            <AdminPage>
+              <Attendance />
+            </AdminPage>
+          }
+        />
 
-      <Route
-        path="/fees"
-        element={
-          <AdminPage>
-            <Fees />
-          </AdminPage>
-        }
-      />
+        <Route
+          path="/fees"
+          element={
+            <AdminPage>
+              <Fees />
+            </AdminPage>
+          }
+        />
 
-      <Route
-        path="/courses"
-        element={
-          <AdminPage>
-            <Courses />
-          </AdminPage>
-        }
-      />
+        <Route
+          path="/courses"
+          element={
+            <AdminPage>
+              <Courses />
+            </AdminPage>
+          }
+        />
 
-      <Route
-        path="/faculty"
-        element={
-          <AdminPage>
-            <Faculty />
-          </AdminPage>
-        }
-      />
+        <Route
+          path="/faculty"
+          element={
+            <AdminPage>
+              <Faculty />
+            </AdminPage>
+          }
+        />
 
-      <Route
-        path="/timetables"
-        element={
-          <AdminPage>
-            <Timetable />
-          </AdminPage>
-        }
-      />
+        <Route
+          path="/timetables"
+          element={
+            <AdminPage>
+              <Timetable />
+            </AdminPage>
+          }
+        />
 
-      {/* Campus Impact Engine */}
-      <Route
-        path="/impact"
-        element={
-          <AdminPage>
-            <CampusImpact />
-          </AdminPage>
-        }
-      />
+        {/* Campus Impact Engine */}
+        <Route
+          path="/impact"
+          element={
+            <AdminPage>
+              <CampusImpact />
+            </AdminPage>
+          }
+        />
 
-      {/* Fallback */}
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        {/* Fallback */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   );
 }
 
