@@ -382,7 +382,7 @@ EduNexus is an evolving campus coordination platform. Some possible next steps:
 
 ## `11 / THE_TEAM`
 
-### Built together by Team Bug Busters 💚
+### Built together by Team Code and Conquer 💚
 
 EduNexus originated as a collaborative academic project. Each member contributed to a different part of the development process.
 
@@ -422,7 +422,7 @@ PROJECT       : EduNexus
 STATUS        : deployed ✓
 ARCHITECTURE  : full-stack
 CAMPUS_IMPACT : operational
-TEAM          : Bug Busters
+TEAM          : Code and Conquer
 BUGS          : always possible
 NEXT_STEP     : keep improving
 
