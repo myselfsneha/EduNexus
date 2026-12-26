@@ -1,106 +1,200 @@
+ <div align="center">
+
 # 🎓 EDUNEXUS
-### A smarter way to coordinate campus operations.
+
+### `Campus Coordination & Academic Continuity Platform`
+
 **One campus. Connected workflows. Better academic continuity.**
 
-EduNexus is a full-stack campus coordination platform designed to bring academic administration, student services, and institutional operations together in one connected workspace.
+[![Live Application](https://img.shields.io/badge/LIVE_APPLICATION-Visit-00C853?style=for-the-badge&logo=vercel&logoColor=white)](https://edu-nexus-lilac.vercel.app/)
+[![Backend API](https://img.shields.io/badge/BACKEND_API-Render-8B5CF6?style=for-the-badge&logo=render&logoColor=white)](https://edunexus-backend-ps02.onrender.com/)
+[![Repository](https://img.shields.io/badge/GITHUB-SOURCE_CODE-181717?style=for-the-badge&logo=github)](https://github.com/myselfsneha/EduNexus)
 
-Beyond conventional student management, EduNexus introduces the **Campus Impact Engine** — a dedicated workflow for managing faculty unavailability, analyzing timetable disruptions, and supporting informed administrative decisions.
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=18&duration=3000&pause=1000&color=00E5A8&center=true&vCenter=true&width=650&lines=Connecting+campus+operations...;Making+academic+coordination+smarter...;Building+better+academic+continuity." alt="EduNexus typing animation" />
 
-**[Live Application](https://edu-nexus-lilac.vercel.app/) · [Backend API](https://edunexus-backend-ps02.onrender.com) · [GitHub Repository](https://github.com/myselfsneha/EduNexus)**
+<br/>
+
+`React` · `Node.js` · `Express` · `PostgreSQL` · `Supabase`
+
+</div>
 
 ---
 
-## ✦ The idea behind EduNexus
+## `01 / SYSTEM_OVERVIEW`
 
-Campus administration involves several interconnected activities — student records, attendance, fees, courses, faculty, and academic scheduling.
+### So, what exactly is EduNexus?
 
-When these operations are managed independently, maintaining consistency and academic continuity becomes challenging.
+EduNexus is a full-stack campus coordination platform designed to connect academic administration, student services, and institutional operations in one workspace.
 
-EduNexus brings these workflows into one platform, connecting administrative operations with student-facing services.
+Traditional campus management systems often treat student records, attendance, fees, faculty, courses, and scheduling as separate operations.
 
-Its focus goes beyond storing institutional records: it aims to make everyday campus coordination more organized, accessible, and manageable.
+EduNexus brings these workflows together.
 
-## 🏛️ Explore the platform
+But there's more to it than managing records.
 
-EduNexus brings together essential academic and administrative workflows.
+Its signature feature, the **Campus Impact Engine**, introduces a structured approach to handling faculty unavailability, analyzing timetable disruptions, evaluating alternative arrangements, and supporting administrative decisions.
 
-| Area | What it covers |
+> Not just another student management dashboard. A connected system built around how campus operations actually interact.
+
+### `SYSTEM CAPABILITIES`
+
+| Module | Functionality |
 |---|---|
-| 🔐 Authentication | Registration, login, JWT authentication, and role-based access. |
-| 🎓 Student Management | Student records, profiles, and administrative operations. |
-| 📋 Attendance | Attendance recording, retrieval, and progress tracking. |
-| 💳 Fee Management | Fee records and payment-status tracking. |
-| 📚 Course Management | Academic course administration. |
-| 👩‍🏫 Faculty Management | Faculty records and administration. |
-| 📅 Timetable Management | Academic schedules and timetable coordination. |
-| 📊 Dashboards | Administrative and student dashboards with interactive analytics. |
-| ⚙️ Campus Impact Engine | Faculty unavailability requests, timetable impact analysis, and administrative decisions. |
+| 🔐 Authentication | Registration, login, JWT authentication and role-based access |
+| 🎓 Students | Student profiles, records and administration |
+| 📋 Attendance | Attendance recording and tracking |
+| 💳 Fees | Fee records and payment-status management |
+| 📚 Courses | Academic course administration |
+| 👩‍🏫 Faculty | Faculty records and management |
+| 📅 Timetable | Academic scheduling and timetable coordination |
+| 📊 Dashboards | Role-specific dashboards and interactive analytics |
+| ⚙️ Campus Impact Engine | Faculty unavailability, timetable impact analysis and administrative decisions |
 
-## ⚙️ Beyond conventional campus management
+---
 
-### Introducing the Campus Impact Engine
+## `02 / SIGNATURE_MODULE`
 
-Faculty unavailability can disrupt academic schedules, affect multiple classes, and create additional administrative work.
+# ⚙️ Campus Impact Engine
 
-The Campus Impact Engine addresses this problem through a structured workflow that helps administrators understand timetable disruptions and evaluate alternative arrangements.
+### When a faculty member becomes unavailable, what happens to the timetable?
 
-**What it supports**
+A faculty absence can affect multiple classes, schedules, and academic activities.
 
-- One-time and recurring faculty unavailability requests.
-- Identification and review of affected timetable entries.
-- Alternative scheduling suggestions based on available faculty, classrooms, and time slots.
-- Administrative approval and rejection workflows.
-- One-time timetable overrides without unintentionally changing recurring schedules.
-- Recurring timetable updates when recurring requests are approved.
-- Tracking of unresolved scheduling conflicts.
+Handling these disruptions manually can create unnecessary administrative work and scheduling inconsistencies.
 
-### How it works
+The Campus Impact Engine is designed to make this process more structured and explainable.
 
-1. **Submit:** An administrator creates a faculty unavailability request.
-2. **Analyze:** The system identifies the affected timetable entries.
-3. **Evaluate:** The engine evaluates alternative scheduling possibilities.
-4. **Review:** The administrator reviews the available suggestions.
-5. **Decide:** The request is approved or rejected.
-6. **Apply:** Approved one-time changes become timetable overrides, while approved recurring changes update the regular timetable.
+### What makes it different?
 
-The distinction between one-time disruptions and recurring changes helps preserve the original timetable when only a temporary adjustment is required.
+- **Flexible requests:** Supports one-time and recurring faculty unavailability.
+- **Impact identification:** Finds timetable entries affected by a request.
+- **Alternative suggestions:** Evaluates possible arrangements using available faculty, classrooms, and time slots.
+- **Administrative control:** Provides approval and rejection workflows.
+- **Temporary overrides:** One-time changes do not unintentionally modify recurring schedules.
+- **Recurring updates:** Approved recurring requests update the regular timetable.
+- **Conflict awareness:** Tracks unresolved scheduling conflicts.
 
-## 🎨 The application experience
+### `HOW THE ENGINE WORKS`
 
-EduNexus provides separate administrative and student-facing experiences, with dashboards and interfaces designed around their respective workflows.
+```text
+       FACULTY UNAVAILABILITY
+                  |
+                  v
+          SUBMIT REQUEST
+                  |
+                  v
+       ANALYZE TIMETABLE IMPACT
+                  |
+                  v
+       EVALUATE ALTERNATIVES
+                  |
+                  v
+        ADMINISTRATIVE REVIEW
+                  |
+             +----+----+
+             |         |
+          APPROVE    REJECT
+             |
+             v
+       APPLY SCHEDULE CHANGES
+             |
+       +-----+------+
+       |            |
+    ONE-TIME     RECURRING
+       |            |
+    OVERRIDE    TIMETABLE
+                 UPDATE
+```
 
-## 🧰 Technology behind the platform
+### One-time vs. recurring changes
+
+| Request type | Result |
+|---|---|
+| One-time unavailability | Applies a temporary timetable override |
+| Recurring unavailability | Updates the regular timetable when approved |
+
+This distinction helps preserve recurring academic schedules when the disruption is only temporary.
+
+---
+
+## `03 / APPLICATION_INTERFACE`
+
+### Different roles. Different workflows. One connected platform.
+
+EduNexus provides separate administrative and student-facing experiences, with dashboards and interfaces designed around their respective responsibilities.
+
+**Explore the live application:** [edu-nexus-lilac.vercel.app](https://edu-nexus-lilac.vercel.app/)
+
+<!-- Add genuine application screenshots here. Suggested files:
+     docs/screenshots/admin-dashboard.png
+     docs/screenshots/student-dashboard.png
+     docs/screenshots/timetable.png
+     docs/screenshots/campus-impact-engine.png
+-->
+
+| Interface | Purpose |
+|---|---|
+| Administration | Manage campus records, operations and coordination |
+| Student workspace | Access student-facing academic information |
+| Timetable management | Coordinate academic schedules |
+| Campus Impact Engine | Review scheduling disruptions and decisions |
+
+---
+
+## `04 / TECH_STACK`
+
+### The technology behind the system
 
 EduNexus combines a modern React frontend with a Node.js backend and PostgreSQL database.
 
-### Frontend
-React 19 · Vite · React Router · Tailwind CSS 4 · Axios · Recharts
+#### Frontend
+![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind_CSS_4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![React Router](https://img.shields.io/badge/React_Router-CA4245?style=flat-square&logo=reactrouter&logoColor=white)
+![Axios](https://img.shields.io/badge/Axios-671DDF?style=flat-square&logo=axios&logoColor=white)
+![Recharts](https://img.shields.io/badge/Recharts-22B5BF?style=flat-square)
 
-### Backend & Data
-Node.js · Express.js · PostgreSQL · Supabase · node-postgres (`pg`)
+#### Backend
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
 
-### Authentication & Security
-JWT · bcryptjs · Role-Based Access Control
+#### Authentication & Security
+![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white)
+![bcrypt](https://img.shields.io/badge/bcryptjs-555555?style=flat-square)
 
-### Deployment
-Vercel · Render · Supabase
+#### Deployment
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![Render](https://img.shields.io/badge/Render-46E3B7?style=flat-square&logo=render&logoColor=black)
 
-## 🏗️ Architecture at a glance
+---
 
-EduNexus follows a frontend–backend architecture with PostgreSQL as its persistent data layer.
+## `05 / SYSTEM_ARCHITECTURE`
+
+### How the pieces connect
 
 ```text
-                 EDUNEXUS
-                     |
-          +----------+----------+
-          |                     |
-     FRONTEND                BACKEND
-   React + Vite          Node + Express
-          |                     |
-          +------ REST APIs ----+
-                                |
-                         SUPABASE
-                         PostgreSQL
+                     EDUNEXUS
+                         |
+             +-----------+-----------+
+             |                       |
+          FRONTEND                 BACKEND
+          React 19                Node.js
+           Vite                  Express.js
+             |                       |
+             |      REST APIs        |
+             +-----------+-----------+
+                         |
+                         v
+                   SUPABASE
+                   PostgreSQL
+                         |
+             +-----------+-----------+
+             |           |           |
+          STUDENTS    ACADEMICS   IMPACT ENGINE
+          RECORDS     SCHEDULES   WORKFLOWS
 ```
 
 ### Repository structure
@@ -110,11 +204,14 @@ EduNexus/
 │
 ├── frontend/
 │   └── EduNexus/
-│       └── src/
-│           ├── components/
-│           ├── pages/
-│           ├── context/
-│           └── ...
+│       ├── public/
+│       ├── src/
+│       │   ├── components/
+│       │   ├── pages/
+│       │   ├── context/
+│       │   └── ...
+│       ├── package.json
+│       └── vite.config.js
 │
 ├── backend/
 │   ├── config/
@@ -122,24 +219,30 @@ EduNexus/
 │   ├── middleware/
 │   ├── routes/
 │   ├── services/
-│   └── scripts/
+│   ├── scripts/
+│   └── package.json
 │
 ├── docs/
 ├── EduNexus.png
 └── README.md
 ```
 
-### How the pieces fit together
+### Architecture responsibilities
 
-- **Frontend:** Provides role-specific interfaces, dashboards, navigation, and API communication.
-- **Backend:** Handles authentication, authorization, application logic, and database operations.
-- **Database:** Supabase PostgreSQL stores application records, academic information, timetable data, and Campus Impact workflows.
+| Layer | Responsibility |
+|---|---|
+| Frontend | User interfaces, routing, dashboards and API communication |
+| Backend | Authentication, authorization, application logic and API endpoints |
+| Database | Persistent academic, administrative and scheduling records |
+| Impact Engine | Timetable disruption analysis and decision workflows |
 
-## 🔐 Authentication & security
+---
 
-Security-related implementation includes:
+## `06 / SECURITY`
 
-- Password hashing with bcryptjs.
+### Built with security-conscious implementation
+
+- Password hashing using `bcryptjs`.
 - JWT-based authentication.
 - Role-based access control.
 - Protected frontend routes and backend endpoints.
@@ -148,33 +251,37 @@ Security-related implementation includes:
 - CORS origin allowlisting.
 - Backend request-payload size limits.
 
-Additional production hardening — including rate limiting, security headers, stronger session revocation, and institution-level data isolation — remains part of the future roadmap.
+**Still on the roadmap:** rate limiting, security headers, stronger session revocation, and institution-level data isolation.
 
-## 💻 Getting started
+---
 
-Explore EduNexus locally using the following setup.
+## `07 / LOCAL_SETUP`
 
-### Prerequisites
+### Want to run EduNexus locally?
+
+Let's get it running.
+
+#### Prerequisites
 
 - Node.js and npm
-- Supabase PostgreSQL database
 - Git
+- Supabase PostgreSQL database
 
-### 1. Clone the repository
+### Step 01 — Clone the repository
 
 ```bash
 git clone https://github.com/myselfsneha/EduNexus.git
 cd EduNexus
 ```
 
-### 2. Configure the backend
+### Step 02 — Set up the backend
 
 ```bash
 cd backend
 npm install
 ```
 
-Create a `.env` file inside `backend/`:
+Create `backend/.env`:
 
 ```env
 PORT=5000
@@ -183,18 +290,20 @@ JWT_SECRET=your_secure_jwt_secret
 CORS_ORIGINS=http://localhost:5173
 ```
 
-Use your own database connection details and a strong, private JWT secret. Never commit environment files or credentials.
+Use your own database credentials and a strong private JWT secret. Never commit `.env` files.
 
 Start the backend using the configured start script in `backend/package.json`.
 
-### 3. Configure the frontend
+### Step 03 — Set up the frontend
+
+Open another terminal:
 
 ```bash
-cd ../frontend/EduNexus
+cd frontend/EduNexus
 npm install
 ```
 
-Create a `.env` file:
+Create `frontend/EduNexus/.env`:
 
 ```env
 VITE_API_URL=http://localhost:5000
@@ -206,15 +315,19 @@ Start the development server:
 npm run dev
 ```
 
-### 4. Production build
+### Step 04 — Build for production
 
 ```bash
 npm run build
 ```
 
-The production frontend build is generated in `dist/`.
+The production frontend build is generated inside `dist/`.
 
-## 🚀 Deployment
+---
+
+## `08 / DEPLOYMENT`
+
+### Live infrastructure
 
 | Component | Platform |
 |---|---|
@@ -222,51 +335,106 @@ The production frontend build is generated in `dist/`.
 | Backend | Render |
 | Database | Supabase PostgreSQL |
 
-The frontend uses `VITE_API_URL` to identify the backend API. The backend uses environment-based configuration for database connectivity, authentication, and allowed origins.
+**Production links**
 
-## 🗄️ Database migration & backup utilities
+- [Frontend application](https://edu-nexus-lilac.vercel.app/)
+- [Backend API](https://edunexus-backend-ps02.onrender.com/)
+- [Backend health endpoint](https://edunexus-backend-ps02.onrender.com/health)
 
-The backend includes supporting database utilities:
-
-- `migrateToSupabase.js` — legacy MySQL-to-PostgreSQL migration utility, including read-only verification mode.
-- `backupDatabase.js` — legacy Aiven MySQL backup utility.
-- `backupSupabase.js` — PostgreSQL logical JSON backup with validation and SHA-256 checksum generation.
-
-These are operational utilities rather than features exposed through the application interface. Backup files are stored locally and excluded from version control.
-
-## 🛣️ Project evolution & roadmap
-
-EduNexus is being developed as an evolving campus coordination platform.
-
-Potential areas for further development include:
-
-- Multi-institution architecture and tenant-level data isolation.
-- Institution-specific roles and administration.
-- Audit trails for important administrative actions.
-- Automated backup and recovery workflows.
-- Improved monitoring and operational reliability.
-- Additional institutional communication and reporting capabilities.
-
-## 👥 The people behind EduNexus
-
-**Project Team — Bug Busters**
-
-- Sneha Singh
-- Tirthi Jhamar
-- Oshi Kanungo
-- Shivani Parmar
-- Khushi Rathod
-
-**Institution:** School of Computer Science and Information Technology (SCSIT), Devi Ahilya Vishwavidyalaya (DAVV), Indore.
-
-## 💎 More than a student management system.
-
-EduNexus connects everyday academic operations with structured campus coordination.
-
-Its focus is on practical administrative workflows, explainable scheduling decisions, and better academic continuity — bringing multiple institutional processes into one connected platform.
-
-**[Visit EduNexus](https://edu-nexus-lilac.vercel.app/) · [Explore the Source Code](https://github.com/myselfsneha/EduNexus)**
+The frontend uses `VITE_API_URL` for backend communication. The backend uses environment-based configuration for database connectivity, authentication, and allowed origins.
 
 ---
 
-**License:** Educational project. Licensing terms can be defined separately before commercial distribution.
+## `09 / DATABASE_UTILITIES`
+
+### Beyond application functionality
+
+The backend also includes database migration and backup utilities.
+
+| Utility | Purpose |
+|---|---|
+| `migrateToSupabase.js` | Legacy MySQL-to-PostgreSQL migration with read-only verification mode |
+| `backupDatabase.js` | Legacy Aiven MySQL backup utility |
+| `backupSupabase.js` | PostgreSQL logical JSON backup with validation and SHA-256 checksum generation |
+
+These are operational utilities, not features exposed through the application interface.
+
+Backup files are stored locally and excluded from version control.
+
+---
+
+## `10 / ROADMAP`
+
+### Still building. Still improving.
+
+EduNexus is an evolving campus coordination platform. Some possible next steps:
+
+- [ ] Multi-institution architecture.
+- [ ] Institution-level data isolation.
+- [ ] Institution-specific roles and permissions.
+- [ ] Audit trails for administrative actions.
+- [ ] Automated backup and recovery workflows.
+- [ ] Improved monitoring and operational reliability.
+- [ ] Additional institutional communication and reporting features.
+- [ ] Expanded automated and end-to-end testing.
+
+---
+
+## `11 / THE_TEAM`
+
+### Built together by Team Bug Busters 💚
+
+EduNexus originated as a collaborative academic project. Each member contributed to a different part of the development process.
+
+| Team Member | Contribution |
+|---|---|
+| **Sneha Singh** | Frontend–backend integration, module connectivity, debugging, UI improvements, deployment and project coordination |
+| **Tirthi Jhamar** | Frontend development and interface implementation |
+| **Shivani Parmar** | Backend development and server-side implementation |
+| **Oshi Kanungo** | Testing, quality assurance, documentation and presentation |
+| **Khushi Rathod** | Testing, quality assurance, documentation and presentation |
+
+**Institution:** School of Computer Science and Information Technology (SCSIT), Devi Ahilya Vishwavidyalaya (DAVV), Indore.
+
+---
+
+## `12 / FINAL_COMMIT`
+
+### More than a student management system.
+
+EduNexus connects everyday academic operations with structured campus coordination.
+
+From student records and academic administration to timetable disruption analysis, the goal is to make institutional workflows more connected, understandable, and manageable.
+
+<div align="center">
+
+### `The idea was to connect the campus. The challenge was making everything work together.`
+
+[![Explore EduNexus](https://img.shields.io/badge/EXPLORE_EDUNEXUS-00C853?style=for-the-badge&logo=vercel&logoColor=white)](https://edu-nexus-lilac.vercel.app/)
+[![Star Repository](https://img.shields.io/badge/GITHUB-STAR_THE_REPOSITORY-8B5CF6?style=for-the-badge&logo=github&logoColor=white)](https://github.com/myselfsneha/EduNexus)
+
+<br/>
+
+```text
+$ git status
+
+PROJECT       : EduNexus
+STATUS        : deployed ✓
+ARCHITECTURE  : full-stack
+CAMPUS_IMPACT : operational
+TEAM          : Bug Busters
+BUGS          : always possible
+NEXT_STEP     : keep improving
+
+$ echo "Learning. Building. Improving."
+
+Learning. Building. Improving. 💚
+```
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:00E5A8,50:7C3AED,100:2563EB&height=110&section=footer" width="100%" alt="Cyber gradient footer"/>
+
+</div>
+
+---
+
+**License:** Educational project. Licensing terms should be established separately before commercial distribution.
