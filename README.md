@@ -69,16 +69,6 @@ The distinction between one-time disruptions and recurring changes helps preserv
 
 EduNexus provides separate administrative and student-facing experiences, with dashboards and interfaces designed around their respective workflows.
 
-**A closer look at EduNexus**
-
-| Administrative Dashboard | Student Dashboard |
-|---|---|
-| Screenshot to be added | Screenshot to be added |
-| **Timetable Management** | **Campus Impact Engine** |
-| Screenshot to be added | Screenshot to be added |
-
-*Replace these placeholders with genuine application screenshots before publishing this section.*
-
 ## 🧰 Technology behind the platform
 
 EduNexus combines a modern React frontend with a Node.js backend and PostgreSQL database.
