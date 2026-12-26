@@ -671,6 +671,14 @@ const approveRequest = async (requestId, selections, userId) => {
 
     const impacts = impactsResult.rows;
 
+    // Prevent approval when the request has no affected timetable entries.
+    if (impacts.length === 0) {
+      throwError(
+        "No affected timetable entries were found. This request cannot be approved.",
+        409
+      );
+    }
+
     for (const impact of impacts) {
       const selection = selections?.[String(impact.id)];
 
