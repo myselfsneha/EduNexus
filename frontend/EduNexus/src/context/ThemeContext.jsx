@@ -58,6 +58,8 @@ export function ThemeProvider({ children }) {
   );
 }
 
+// This hook intentionally shares the context module with its provider.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useTheme() {
   const context = useContext(ThemeContext);
 

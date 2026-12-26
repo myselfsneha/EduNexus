@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   UserRound,
   GraduationCap,
@@ -27,7 +27,19 @@ function StudentDashboard() {
   const { darkMode } = useTheme();
 
   const [student, setStudent] = useState(null);
-  const [tasks, setTasks] = useState([]);
+
+  const [tasks, setTasks] = useState(() => {
+    try {
+      const savedTasks = JSON.parse(
+        localStorage.getItem("studentTasks") || "[]"
+      );
+
+      return Array.isArray(savedTasks) ? savedTasks : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [newTask, setNewTask] = useState("");
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
@@ -40,7 +52,6 @@ function StudentDashboard() {
 
   const heading = isDark ? "text-slate-100" : "text-slate-900";
   const muted = isDark ? "text-slate-400" : "text-slate-500";
-  const subtle = isDark ? "text-slate-300" : "text-slate-700";
 
   const softSurface = isDark
     ? "border-slate-800 bg-slate-950/60"
@@ -50,21 +61,7 @@ function StudentDashboard() {
     ? "border-slate-700 bg-slate-950 text-slate-100 placeholder:text-slate-500 focus:border-indigo-400"
     : "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-indigo-500";
 
-  useEffect(() => {
-    fetchProfile();
-
-    try {
-      const savedTasks = JSON.parse(
-        localStorage.getItem("studentTasks") || "[]"
-      );
-
-      setTasks(Array.isArray(savedTasks) ? savedTasks : []);
-    } catch {
-      setTasks([]);
-    }
-  }, []);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     setProfileLoading(true);
     setProfileError(false);
 
@@ -77,7 +74,25 @@ function StudentDashboard() {
     } finally {
       setProfileLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const initialize = async () => {
+      await Promise.resolve();
+
+      if (!cancelled) {
+        fetchProfile();
+      }
+    };
+
+    initialize();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchProfile]);
 
   const handleLogout = () => {
     localStorage.clear();

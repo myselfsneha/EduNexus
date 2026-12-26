@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarCheck2,
@@ -109,8 +110,21 @@ function Attendance() {
   }, []);
 
   useEffect(() => {
-    fetchStudents();
-    fetchAttendance();
+    let cancelled = false;
+
+    const initializeData = async () => {
+      await Promise.resolve();
+
+      if (cancelled) return;
+
+      await Promise.all([fetchStudents(), fetchAttendance()]);
+    };
+
+    initializeData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [fetchStudents, fetchAttendance]);
 
   const studentById = useMemo(

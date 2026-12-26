@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 import {
   UserRound,
@@ -74,16 +74,31 @@ const FIELDS = [
   },
 ];
 
-function AddStudent({
+function getStudentForm(student) {
+  if (!student) {
+    return { ...EMPTY_FORM };
+  }
+
+  return {
+    name: student.name ?? "",
+    email: student.email ?? "",
+    course: student.course ?? "",
+    year: student.year ?? "",
+    phone: student.phone ?? "",
+  };
+}
+
+function StudentForm({
   editingStudent,
   setEditingStudent,
   fetchStudents,
 }) {
   const { darkMode } = useTheme();
-  const role = localStorage.getItem("role");
   const isEditing = Boolean(editingStudent);
 
-  const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [form, setForm] = useState(() =>
+    getStudentForm(editingStudent)
+  );
   const [submitting, setSubmitting] = useState(false);
 
   const styles = {
@@ -100,20 +115,6 @@ function AddStudent({
       : "border-slate-200 bg-white",
   };
 
-  useEffect(() => {
-    if (editingStudent) {
-      setForm({
-        name: editingStudent.name ?? "",
-        email: editingStudent.email ?? "",
-        course: editingStudent.course ?? "",
-        year: editingStudent.year ?? "",
-        phone: editingStudent.phone ?? "",
-      });
-    } else {
-      setForm({ ...EMPTY_FORM });
-    }
-  }, [editingStudent]);
-
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -124,7 +125,6 @@ function AddStudent({
   };
 
   const resetForm = () => {
-    setForm({ ...EMPTY_FORM });
     setEditingStudent(null);
   };
 
@@ -176,10 +176,12 @@ function AddStudent({
         toast.success("Student added successfully.");
       }
 
-      setForm({ ...EMPTY_FORM });
-
       if (fetchStudents) {
         await fetchStudents();
+      }
+
+      if (!isEditing) {
+        setForm({ ...EMPTY_FORM });
       }
     } catch (error) {
       console.error("Unable to save student:", error);
@@ -193,13 +195,8 @@ function AddStudent({
     }
   };
 
-  if (role !== "admin") {
-    return null;
-  }
-
   return (
     <section className="w-full">
-      {/* Form introduction */}
       <div className="mb-6 flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
           {isEditing ? (
@@ -243,7 +240,6 @@ function AddStudent({
         )}
       </div>
 
-      {/* Student form */}
       <form onSubmit={handleSubmit} className="space-y-4">
         {FIELDS.map((field) => {
           const Icon = field.icon;
@@ -285,7 +281,6 @@ function AddStudent({
           );
         })}
 
-        {/* Form actions */}
         <div className={`space-y-2 border-t pt-5 ${styles.border}`}>
           <button
             type="submit"
@@ -327,7 +322,6 @@ function AddStudent({
         </div>
       </form>
 
-      {/* Information footer */}
       <div
         className={`mt-5 flex items-start gap-2.5 rounded-xl border p-3 ${styles.surface}`}
       >
@@ -347,6 +341,21 @@ function AddStudent({
         </p>
       </div>
     </section>
+  );
+}
+
+function AddStudent(props) {
+  const role = localStorage.getItem("role");
+
+  if (role !== "admin") {
+    return null;
+  }
+
+  return (
+    <StudentForm
+      key={props.editingStudent?.id ?? "new-student"}
+      {...props}
+    />
   );
 }
 

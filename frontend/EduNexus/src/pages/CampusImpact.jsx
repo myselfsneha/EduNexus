@@ -13,14 +13,9 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
   UserRound,
-  Users,
   X,
-  Building2,
-  GraduationCap,
   History,
-  Zap,
 } from "lucide-react";
 
 import API from "../api";
@@ -141,7 +136,21 @@ function CampusImpact() {
   }, []);
 
   useEffect(() => {
-    loadData();
+    let cancelled = false;
+
+    const initializeData = async () => {
+      await Promise.resolve();
+
+      if (cancelled) return;
+
+      await loadData();
+    };
+
+    initializeData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [loadData]);
 
   const loadDetails = async (id) => {

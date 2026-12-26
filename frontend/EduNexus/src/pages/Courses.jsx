@@ -10,7 +10,6 @@ import {
   GraduationCap,
   ArrowUpRight,
   X,
-  Layers,
   LibraryBig,
 } from "lucide-react";
 
@@ -72,7 +71,21 @@ function Courses() {
   }, [fetchCourses]);
 
   useEffect(() => {
-    loadCourses();
+    let cancelled = false;
+
+    const initialize = async () => {
+      await Promise.resolve();
+
+      if (!cancelled) {
+        loadCourses();
+      }
+    };
+
+    initialize();
+
+    return () => {
+      cancelled = true;
+    };
   }, [loadCourses]);
 
   const filteredCourses = useMemo(() => {
@@ -184,7 +197,6 @@ function Courses() {
   return (
     <main className="min-h-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="mx-auto max-w-[1440px] space-y-6">
-
         {/* Page heading */}
         <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>

@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import API from "../api";
 import jsPDF from "jspdf";
@@ -72,9 +72,15 @@ function StudentList({ setEditingStudent, students = [], fetchStudents }) {
 
   const getStudentId = (student) => student?.id ?? student?._id;
 
-  useEffect(() => {
+  // Reset pagination when the search query changes.
+  const handleSearchChange = (value) => {
     setCurrentPage(1);
-  }, [search]);
+    setSearch(value);
+  };
+
+  const clearSearch = () => {
+    handleSearchChange("");
+  };
 
   const filteredStudents = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -362,7 +368,7 @@ function StudentList({ setEditingStudent, students = [], fetchStudents }) {
             <input
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => handleSearchChange(event.target.value)}
               placeholder="Name, email, course, year or phone..."
               aria-label="Search students"
               className={`w-full rounded-xl border py-3 pl-10 pr-10 text-sm outline-none transition focus:ring-4 focus:ring-indigo-500/10 ${colors.input}`}
@@ -370,7 +376,7 @@ function StudentList({ setEditingStudent, students = [], fetchStudents }) {
             {search && (
               <button
                 type="button"
-                onClick={() => setSearch("")}
+                onClick={clearSearch}
                 aria-label="Clear search"
                 className={`absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 ${colors.muted} hover:text-indigo-500`}
               >
@@ -405,7 +411,7 @@ function StudentList({ setEditingStudent, students = [], fetchStudents }) {
         {search && (
           <button
             type="button"
-            onClick={() => setSearch("")}
+            onClick={clearSearch}
             className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
           >
             Clear search
@@ -523,7 +529,7 @@ function StudentList({ setEditingStudent, students = [], fetchStudents }) {
                     <EmptyState
                       isDark={isDark}
                       search={search}
-                      onClear={() => setSearch("")}
+                      onClear={clearSearch}
                     />
                   </td>
                 </tr>
@@ -621,7 +627,7 @@ function StudentList({ setEditingStudent, students = [], fetchStudents }) {
             <EmptyState
               isDark={isDark}
               search={search}
-              onClear={() => setSearch("")}
+              onClear={clearSearch}
             />
           </div>
         )}

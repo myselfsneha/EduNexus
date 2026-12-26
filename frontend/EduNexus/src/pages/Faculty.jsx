@@ -90,7 +90,21 @@ function Faculty() {
   }, []);
 
   useEffect(() => {
-    loadFaculty();
+    let cancelled = false;
+
+    const initialize = async () => {
+      await Promise.resolve();
+
+      if (!cancelled) {
+        loadFaculty();
+      }
+    };
+
+    initialize();
+
+    return () => {
+      cancelled = true;
+    };
   }, [loadFaculty]);
 
   const departments = useMemo(() => {

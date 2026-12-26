@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import {
@@ -19,7 +19,6 @@ import {
   Building2,
   UserRound,
   Sparkles,
-  X,
 } from "lucide-react";
 
 import ThemeToggle from "./ThemeToggle";
@@ -120,10 +119,6 @@ function Sidebar({ children, role: roleProp }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navigation = isAdmin ? adminNavigation : studentNavigation;
-
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [location.pathname, location.hash]);
 
   const handleLogout = () => {
     localStorage.clear();

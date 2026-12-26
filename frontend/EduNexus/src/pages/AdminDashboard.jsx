@@ -164,13 +164,23 @@ function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    fetchStudents();
-    fetchDashboardData();
+    let active = true;
+
+    Promise.resolve().then(() => {
+      if (!active) return;
+
+      void fetchStudents();
+      void fetchDashboardData();
+    });
+
+    return () => {
+      active = false;
+    };
   }, [fetchStudents, fetchDashboardData]);
 
   const handleRefresh = () => {
-    fetchStudents();
-    fetchDashboardData();
+    void fetchStudents();
+    void fetchDashboardData();
   };
 
   // --------------------------------------------------
@@ -264,41 +274,6 @@ function AdminDashboard() {
     0
   );
 
-  const firstYearStudents = useMemo(
-    () =>
-      students.filter((student) => {
-        const year = String(student.year || "")
-          .trim()
-          .toLowerCase();
-
-        return [
-          "1",
-          "1st",
-          "first",
-          "first year",
-          "1st year",
-        ].includes(year);
-      }).length,
-    [students]
-  );
-
-  const topCourse = useMemo(() => {
-    const counts = {};
-
-    students.forEach((student) => {
-      const course = student.course?.trim();
-
-      if (course) {
-        counts[course] = (counts[course] || 0) + 1;
-      }
-    });
-
-    return (
-      Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ||
-      "Not available"
-    );
-  }, [students]);
-
   // --------------------------------------------------
   // RECENT ACTIVITY
   // --------------------------------------------------
@@ -378,8 +353,7 @@ function AdminDashboard() {
     },
   ];
 
-  // Campus Impact Engine is deliberately excluded.
-  // Its only dashboard appearance is the Signature Capability section.
+  // Campus Impact Engine appears only in its signature capability section.
   const quickLinks = [
     {
       title: "Attendance",
@@ -564,7 +538,7 @@ function AdminDashboard() {
             </div>
           )}
 
-          {/* WELCOME PANEL — NO IMPACT ENGINE LINK HERE */}
+          {/* WELCOME PANEL */}
           <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)] sm:p-8">
             <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-2xl">
@@ -766,7 +740,7 @@ function AdminDashboard() {
             )}
           </section>
 
-          {/* THE ONLY CAMPUS IMPACT ENGINE SECTION */}
+          {/* ONLY CAMPUS IMPACT ENGINE SECTION */}
           <section className="overflow-hidden rounded-2xl border border-teal-200 bg-[var(--surface)] shadow-[var(--shadow-sm)] dark:border-teal-400/20">
             <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-start gap-4">
@@ -1066,7 +1040,7 @@ function AdminDashboard() {
             </div>
           </section>
 
-          {/* STUDENT ANALYTICS — HEADING IS OWNED BY StudentChart */}
+          {/* STUDENT ANALYTICS */}
           <section className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
             {studentsLoading ? (
               <div className="flex min-h-[280px] flex-col items-center justify-center text-center">

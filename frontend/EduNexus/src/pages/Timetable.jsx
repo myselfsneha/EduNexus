@@ -18,7 +18,6 @@ import {
   Building2,
   GraduationCap,
   CalendarPlus,
-  ChevronDown,
 } from "lucide-react";
 import API from "../api";
 
@@ -89,7 +88,8 @@ function SectionHeading({ eyebrow, title, description, action }) {
 
 function StatCard({ label, value, icon: Icon, accent }) {
   const accents = {
-    indigo: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400",
+    indigo:
+      "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400",
     teal: "bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400",
     blue: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400",
     slate: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
@@ -101,7 +101,9 @@ function StatCard({ label, value, icon: Icon, accent }) {
         <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
           {label}
         </p>
-        <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${accents[accent]}`}>
+        <span
+          className={`flex h-10 w-10 items-center justify-center rounded-xl ${accents[accent]}`}
+        >
           <Icon size={19} strokeWidth={1.8} />
         </span>
       </div>
@@ -178,7 +180,21 @@ export default function Timetable() {
   }, []);
 
   useEffect(() => {
-    loadData();
+    let cancelled = false;
+
+    const initialize = async () => {
+      await Promise.resolve();
+
+      if (!cancelled) {
+        loadData();
+      }
+    };
+
+    initialize();
+
+    return () => {
+      cancelled = true;
+    };
   }, [loadData]);
 
   const availableSubjects = useMemo(
@@ -457,7 +473,6 @@ export default function Timetable() {
   return (
     <main className="min-h-screen bg-[#f5f7fb] px-4 py-6 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1440px] space-y-6">
-        {/* Page heading */}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2 text-sm font-medium text-indigo-600 dark:text-indigo-400">
@@ -484,7 +499,6 @@ export default function Timetable() {
           </button>
         </header>
 
-        {/* Feedback */}
         {error && (
           <div
             role="alert"
@@ -524,7 +538,6 @@ export default function Timetable() {
           </div>
         )}
 
-        {/* Summary cards */}
         <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatCard
             label="Scheduled classes"
@@ -552,7 +565,6 @@ export default function Timetable() {
           />
         </section>
 
-        {/* Scheduling workspace */}
         <section className={`${cardClass} overflow-hidden`}>
           <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
@@ -561,7 +573,9 @@ export default function Timetable() {
                   <CalendarPlus size={18} />
                 </span>
                 <h2 className="text-lg font-semibold tracking-tight">
-                  {editingId !== null ? "Edit class schedule" : "Schedule a class"}
+                  {editingId !== null
+                    ? "Edit class schedule"
+                    : "Schedule a class"}
                 </h2>
               </div>
               <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
@@ -738,7 +752,6 @@ export default function Timetable() {
             </div>
           </form>
 
-          {/* Create subject */}
           {showSubjectForm && (
             <form
               onSubmit={handleAddSubject}
@@ -811,7 +824,6 @@ export default function Timetable() {
             </form>
           )}
 
-          {/* Create classroom */}
           {showRoomForm && (
             <form
               onSubmit={handleAddClassroom}
@@ -896,13 +908,14 @@ export default function Timetable() {
           )}
         </section>
 
-        {/* Weekly schedule */}
         <section className={`${cardClass} overflow-hidden`}>
           <div className="flex flex-col gap-4 border-b border-slate-100 p-5 dark:border-slate-800 sm:p-6">
             <SectionHeading
               eyebrow="Class overview"
               title="Weekly schedule"
-              description={`${filteredEntries.length} ${filteredEntries.length === 1 ? "class" : "classes"} displayed`}
+              description={`${filteredEntries.length} ${
+                filteredEntries.length === 1 ? "class" : "classes"
+              } displayed`}
             />
 
             <div className="relative w-full sm:max-w-sm">
@@ -920,7 +933,6 @@ export default function Timetable() {
             </div>
           </div>
 
-          {/* Day filters */}
           <div className="flex gap-2 overflow-x-auto border-b border-slate-100 px-5 py-3 dark:border-slate-800 sm:px-6">
             {["All", ...options.days].map((day) => {
               const active = selectedDay === day;
@@ -945,7 +957,10 @@ export default function Timetable() {
 
           {loading ? (
             <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
-              <RefreshCw size={22} className="animate-spin text-indigo-500" />
+              <RefreshCw
+                size={22}
+                className="animate-spin text-indigo-500"
+              />
               <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300">
                 Loading timetable
               </p>
@@ -981,12 +996,11 @@ export default function Timetable() {
             </div>
           ) : (
             <>
-              {/* Desktop table */}
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[850px] text-left text-sm">
                   <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-900/60 dark:text-slate-400">
                     <tr>
-                      <th className="px-6 py-4">Day & time</th>
+                      <th className="px-6 py-4">Day &amp; time</th>
                       <th className="px-6 py-4">Course / subject</th>
                       <th className="px-6 py-4">Faculty</th>
                       <th className="px-6 py-4">Classroom</th>
@@ -1020,7 +1034,8 @@ export default function Timetable() {
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-2.5">
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-50 text-xs font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-400">
-                              {entry.teacher_name?.charAt(0)?.toUpperCase() || "F"}
+                              {entry.teacher_name?.charAt(0)?.toUpperCase() ||
+                                "F"}
                             </span>
                             <div>
                               <p className="font-medium text-slate-800 dark:text-slate-200">
@@ -1080,7 +1095,6 @@ export default function Timetable() {
                 </table>
               </div>
 
-              {/* Mobile cards */}
               <div className="space-y-3 p-4 md:hidden">
                 {filteredEntries.map((entry) => (
                   <article
@@ -1122,12 +1136,16 @@ export default function Timetable() {
                           {entry.room_number || "Not assigned"}
                         </p>
                         {entry.building && (
-                          <p className="text-xs text-slate-500">{entry.building}</p>
+                          <p className="text-xs text-slate-500">
+                            {entry.building}
+                          </p>
                         )}
                       </div>
                       {entry.employee_code && (
                         <div>
-                          <p className="text-xs text-slate-400">Employee code</p>
+                          <p className="text-xs text-slate-400">
+                            Employee code
+                          </p>
                           <p className="mt-1 text-sm font-medium text-slate-700 dark:text-slate-200">
                             {entry.employee_code}
                           </p>
@@ -1162,7 +1180,10 @@ export default function Timetable() {
 
         <footer className="flex flex-col items-center justify-between gap-2 pb-2 text-xs text-slate-400 sm:flex-row">
           <span>EduNexus · Academic scheduling</span>
-          <span>Timetable changes are managed through the academic administration system.</span>
+          <span>
+            Timetable changes are managed through the academic administration
+            system.
+          </span>
         </footer>
       </div>
     </main>

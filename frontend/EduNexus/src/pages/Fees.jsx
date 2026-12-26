@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CalendarDays,
   CheckCircle2,
@@ -13,8 +13,6 @@ import {
   X,
   XCircle,
   Wallet,
-  Users,
-  ArrowUpRight,
 } from "lucide-react";
 
 import API from "../api";
@@ -49,6 +47,25 @@ function formatAmount(amount) {
     currency: "INR",
     maximumFractionDigits: 2,
   }).format(numericAmount);
+}
+
+function getStudentForFee(fee, students) {
+  return (
+    students.find(
+      (item) => String(item.id) === String(fee.student_id)
+    ) || null
+  );
+}
+
+function getStudentName(fee, students) {
+  const student = getStudentForFee(fee, students);
+
+  return (
+    fee.student_name ||
+    fee.name ||
+    student?.name ||
+    `Student #${fee.student_id ?? "—"}`
+  );
 }
 
 function Fees() {
@@ -124,7 +141,21 @@ function Fees() {
   }, [fetchStudents, fetchFees]);
 
   useEffect(() => {
-    loadData();
+    let cancelled = false;
+
+    const initialize = async () => {
+      await Promise.resolve();
+
+      if (!cancelled) {
+        loadData();
+      }
+    };
+
+    initialize();
+
+    return () => {
+      cancelled = true;
+    };
   }, [loadData]);
 
   const handleInputChange = (event) => {
@@ -180,22 +211,6 @@ function Fees() {
     }
   };
 
-  const getStudentForFee = (fee) =>
-    students.find(
-      (item) => String(item.id) === String(fee.student_id)
-    ) || null;
-
-  const getStudentName = (fee) => {
-    const student = getStudentForFee(fee);
-
-    return (
-      fee.student_name ||
-      fee.name ||
-      student?.name ||
-      `Student #${fee.student_id ?? "—"}`
-    );
-  };
-
   const paidFees = fees.filter(
     (fee) => fee.status === "Paid"
   );
@@ -214,31 +229,29 @@ function Fees() {
     0
   );
 
-  const filteredFees = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
+  const query = searchTerm.trim().toLowerCase();
 
-    return fees.filter((fee) => {
-      const studentName = getStudentName(fee).toLowerCase();
-      const studentId = String(fee.student_id ?? "").toLowerCase();
-      const amount = String(fee.amount ?? "").toLowerCase();
-      const date = String(fee.payment_date ?? "").toLowerCase();
-      const status = String(fee.status ?? "").toLowerCase();
+  const filteredFees = fees.filter((fee) => {
+    const studentName = getStudentName(fee, students).toLowerCase();
+    const studentId = String(fee.student_id ?? "").toLowerCase();
+    const amount = String(fee.amount ?? "").toLowerCase();
+    const date = String(fee.payment_date ?? "").toLowerCase();
+    const status = String(fee.status ?? "").toLowerCase();
 
-      const matchesSearch =
-        !query ||
-        studentName.includes(query) ||
-        studentId.includes(query) ||
-        amount.includes(query) ||
-        date.includes(query) ||
-        status.includes(query);
+    const matchesSearch =
+      !query ||
+      studentName.includes(query) ||
+      studentId.includes(query) ||
+      amount.includes(query) ||
+      date.includes(query) ||
+      status.includes(query);
 
-      const matchesStatus =
-        statusFilter === "All" ||
-        fee.status === statusFilter;
+    const matchesStatus =
+      statusFilter === "All" ||
+      fee.status === statusFilter;
 
-      return matchesSearch && matchesStatus;
-    });
-  }, [fees, searchTerm, statusFilter, students]);
+    return matchesSearch && matchesStatus;
+  });
 
   const summaryCards = [
     {
@@ -678,7 +691,7 @@ function Fees() {
               {/* Mobile cards */}
               <div className="grid grid-cols-1 gap-3 p-4 md:hidden">
                 {filteredFees.map((fee, index) => {
-                  const studentName = getStudentName(fee);
+                  const studentName = getStudentName(fee, students);
 
                   return (
                     <article
@@ -742,7 +755,7 @@ function Fees() {
 
                   <tbody className={`divide-y ${darkMode ? "divide-slate-800" : "divide-slate-100"}`}>
                     {filteredFees.map((fee, index) => {
-                      const studentName = getStudentName(fee);
+                      const studentName = getStudentName(fee, students);
 
                       return (
                         <tr
